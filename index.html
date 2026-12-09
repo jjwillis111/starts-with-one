@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Starts With One — real addresses + live Metro trip planner</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#141F32; --ink-2:#1C2C48;
+    --brass:#C9A227; --brass-bright:#E4BE4A;
+    --teal:#3FBF9F; --teal-bright:#63E0BF;
+    --text:#EDE7D8; --muted:#9FB0C6; --line:rgba(159,176,198,0.22);
+    --font-display:'Spectral', Georgia, 'Times New Roman', serif;
+    --font-mono:'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+    --font-body:'Work Sans', -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 15% 8%, rgba(94,143,151,0.10), transparent 40%),
+      radial-gradient(circle at 90% 90%, rgba(201,162,39,0.08), transparent 45%),
+      var(--ink);
+    color:var(--text); font-family:var(--font-body); line-height:1.5;
+  }
+  .wrap{ max-width:1100px; margin:0 auto; padding:30px 22px 50px; }
+  header{
+    display:flex; justify-content:space-between; align-items:flex-end; gap:24px;
+    padding-bottom:18px; margin-bottom:18px; border-bottom:1px solid var(--line); flex-wrap:wrap;
+  }
+  .titleblock{ display:flex; flex-direction:column; gap:6px; }
+  .eyebrow{ font-family:var(--font-mono); font-size:12px; letter-spacing:0.18em; text-transform:uppercase; color:var(--brass-bright); }
+  h1{ font-family:var(--font-display); font-weight:600; font-size:clamp(30px, 4.5vw, 46px); margin:0; letter-spacing:-0.01em; }
+  .subtitle{ color:var(--muted); max-width:640px; font-size:14.5px; margin-top:2px; }
+  .compass{ flex-shrink:0; width:72px; height:72px; opacity:0.9; }
+
+  .panel{
+    background:linear-gradient(180deg, var(--ink-2), #24385C);
+    border:1px solid var(--line); border-radius:3px; padding:18px 20px; margin-bottom:16px;
+  }
+  .panel h2{ font-family:var(--font-display); font-size:17px; font-weight:600; margin:0 0 10px; color:var(--brass-bright); }
+  .commute-row{ display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; }
+  .field{ display:flex; flex-direction:column; gap:5px; }
+  .field label{ font-family:var(--font-mono); font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; }
+  .field input{
+    background:rgba(0,0,0,0.25); border:1px solid var(--line); color:var(--text);
+    font-family:var(--font-mono); font-size:14px; padding:9px 11px; border-radius:3px;
+  }
+  #dest-input{ min-width:260px; flex:1; }
+  #budget-input{ width:80px; }
+  #wmata-key-input{ width:220px; }
+  button.action{
+    background:rgba(201,162,39,0.15); border:1px solid var(--brass); color:var(--brass-bright);
+    font-family:var(--font-mono); font-size:13px; padding:9px 16px; border-radius:3px; cursor:pointer;
+  }
+  button.action:hover{ background:rgba(201,162,39,0.28); }
+  button.ghost{
+    background:transparent; border:1px solid var(--line); color:var(--muted);
+    font-family:var(--font-mono); font-size:13px; padding:9px 14px; border-radius:3px; cursor:pointer;
+  }
+  #commute-status{ font-family:var(--font-mono); font-size:12.5px; color:var(--muted); margin-top:12px; white-space:pre-line; }
+  #commute-status.ready{ color:var(--teal-bright); }
+  #commute-status.error{ color:#e2836f; }
+  .advanced{ margin-top:10px; font-size:12px; }
+  .advanced summary{ cursor:pointer; color:var(--muted); font-family:var(--font-mono); }
+
+  .controls{
+    display:flex; gap:14px; align-items:center; flex-wrap:wrap;
+    margin-bottom:12px; font-family:var(--font-mono); font-size:12.5px; color:var(--muted);
+  }
+  select{
+    background:rgba(0,0,0,0.25); border:1px solid var(--line); color:var(--text);
+    font-family:var(--font-mono); font-size:13px; padding:8px 10px; border-radius:3px; max-width:280px;
+  }
+  #status{ color:var(--muted); } #status.ready{ color:var(--brass-bright); } #status.error{ color:#e2836f; }
+  #metro-status{ color:var(--muted); } #metro-status.ready{ color:#63E0BF; } #metro-status.error{ color:#e2836f; }
+
+  #map{ height:660px; width:100%; border-radius:3px; border:1px solid var(--line); background:var(--ink-2); }
+
+  .legend{ display:flex; gap:16px; flex-wrap:wrap; font-family:var(--font-mono); font-size:11.5px; color:var(--muted); margin-top:10px; }
+  .legend-item{ display:flex; align-items:center; gap:6px; }
+  .dot{ width:10px; height:10px; border-radius:50%; display:inline-block; }
+
+  .note{ margin-top:18px; padding:16px 18px; border-left:3px solid var(--brass); background:rgba(0,0,0,0.2); border-radius:0 3px 3px 0; font-size:13.5px; }
+  .note p{ margin:0 0 8px; } .note p:last-child{ margin-bottom:0; } .note .muted{ color:var(--muted); font-size:12.5px; }
+
+  footer{ margin-top:24px; padding-top:16px; border-top:1px solid var(--line); font-size:12px; color:var(--muted); }
+  footer a{ color:#8FC2CB; }
+
+  .leaflet-popup-content-wrapper{ background:var(--ink-2); color:var(--text); font-family:var(--font-mono); font-size:12.5px; border:1px solid var(--brass); }
+  .leaflet-popup-tip{ background:var(--ink-2); }
+  .leaflet-tooltip{
+    background:var(--ink-2); color:var(--text); border:1px solid var(--brass);
+    font-family:var(--font-mono); font-size:11.5px; line-height:1.5; padding:6px 9px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.4);
+  }
+  .leaflet-tooltip-top:before{ border-top-color:var(--brass); }
+  .commute-tooltip strong, .leaflet-tooltip strong{ color:var(--brass-bright); font-family:var(--font-body); }
+  .retry-btn{ background:rgba(201,162,39,0.15); border:1px solid var(--brass); color:var(--brass-bright); font-family:var(--font-mono); font-size:12px; padding:6px 12px; border-radius:3px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="titleblock">
+      <div class="eyebrow">WMATA Rail API + DC Master Address Repository</div>
+      <h1>Starts With One</h1>
+      <div class="subtitle">Real DC address points that start with 1, the actual Metro network pulled from WMATA's own API, and a commute filter that uses real inter-station ride times plus a real routed walk for your destination.</div>
+    </div>
+    <svg class="compass" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="46" fill="none" stroke="#5E8F97" stroke-width="1"/>
+      <circle cx="50" cy="50" r="2" fill="#E4BE4A"/>
+      <path d="M50 6 L56 46 L50 40 L44 46 Z" fill="#E4BE4A"/>
+      <path d="M50 94 L44 54 L50 60 L56 54 Z" fill="#9FB0C6"/>
+      <path d="M6 50 L46 44 L40 50 L46 56 Z" fill="#9FB0C6"/>
+      <path d="M94 50 L54 56 L60 50 L54 44 Z" fill="#9FB0C6"/>
+      <text x="50" y="20" text-anchor="middle" fill="#EDE7D8" font-size="9" font-family="IBM Plex Mono">N</text>
+    </svg>
+  </header>
+
+  <div class="panel">
+    <h2>Commute filter</h2>
+    <div class="commute-row">
+      <div class="field">
+        <label for="dest-input">Destination address</label>
+        <input type="text" id="dest-input" placeholder="e.g. 950 F St NW, Washington DC">
+      </div>
+      <div class="field">
+        <label for="budget-input">Max minutes</label>
+        <input type="number" id="budget-input" value="20" min="5" max="90">
+      </div>
+      <button class="action" id="compute-btn">Show reachable addresses</button>
+      <button class="ghost" id="clear-btn">Clear filter</button>
+    </div>
+    <details class="advanced">
+      <summary>Using your own WMATA API key</summary>
+      <div class="field" style="margin-top:8px;">
+        <label for="wmata-key-input">WMATA API key (optional — a shared public demo key is used otherwise)</label>
+        <input type="text" id="wmata-key-input" placeholder="paste a free key from developer.wmata.com">
+      </div>
+    </details>
+    <div id="commute-status">Enter a destination and a time budget to highlight which 1-addresses qualify.</div>
+  </div>
+
+  <div class="controls">
+    <div id="status">Connecting to maps2.dcgis.dc.gov for address points…</div>
+    <div id="metro-status">Loading Metro network from WMATA…</div>
+    <select id="street-filter" disabled>
+      <option>All streets</option>
+    </select>
+    <button class="retry-btn" id="retry-btn" style="display:none;">Retry addresses</button>
+    <button class="retry-btn" id="retry-metro-btn" style="display:none;">Retry Metro</button>
+  </div>
+
+  <details class="advanced" id="metro-debug-wrap" style="margin:-6px 0 14px;">
+    <summary>Metro loading log (for troubleshooting)</summary>
+    <pre id="metro-debug" style="white-space:pre-wrap; font-family:var(--font-mono); font-size:11.5px; color:var(--muted); background:rgba(0,0,0,0.25); border:1px solid var(--line); border-radius:3px; padding:10px 12px; margin-top:8px;"></pre>
+  </details>
+
+  <div id="map"></div>
+
+  <div class="legend">
+    <div class="legend-item"><span class="dot" style="background:#E4BE4A;"></span> 1-address (unfiltered)</div>
+    <div class="legend-item">
+      commute time:
+      <span style="display:inline-block; width:90px; height:10px; border-radius:2px; margin:0 4px; vertical-align:middle; background:linear-gradient(90deg, hsl(135,72%,54%) 0%, hsl(135,72%,54%) 25%, hsl(68,72%,54%) 62%, hsl(0,72%,54%) 100%);"></span>
+      &le;5 min &rarr; right at budget
+    </div>
+    <div class="legend-item"><span class="dot" style="background:#3A4658;"></span> beyond your budget</div>
+    <div class="legend-item"><span class="dot" style="background:#E51937;"></span> Metro station</div>
+  </div>
+
+  <div class="note" id="fallback-note" style="display:none;">
+    <p>A live pull didn't go through from inside this chat window, most likely because the sandboxed preview here blocks outside network calls. The page itself is a normal webpage querying public APIs directly, so downloading it and opening the file in a regular browser tab should work.</p>
+  </div>
+
+  <div class="note">
+    <p>What's real here: the Metro lines, stations, and inter-station ride times come straight from WMATA's own published rail data (the same feed behind their trip planner). Your destination's walk to its nearest station is a real routed walking path, checked against the three closest stations, not a straight line. The one modeled piece is the walk from each of the thousands of candidate addresses to its own nearest station: querying a real router for every single one wasn't practical, so those legs use distance with a detour allowance at an average walking pace. None of this reads live schedules or delays, so treat it as a strong planning estimate, not a minute-by-minute trip plan.</p>
+    <p class="muted">Sources: DC GIS Master Address Repository (Address Points, maps2.dcgis.dc.gov) &middot; WMATA Rail API (api.wmata.com, using WMATA's public demo key by default) &middot; OpenStreetMap Nominatim for geocoding &middot; FOSSGIS/OSRM (routing.openstreetmap.de) for routed walking.</p>
+  </div>
+
+  <footer>Data: DC GIS Open Data &middot; WMATA Developer API &middot; OpenStreetMap Nominatim &amp; OSRM &middot; <a href="https://developer.wmata.com/" target="_blank" rel="noopener">developer.wmata.com</a></footer>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+  const map = L.map('map', { scrollWheelZoom:false, preferCanvas:true }).setView([38.9072, -77.0369], 12);
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 19
+  }).addTo(map);
+
+  L.marker([38.8899, -77.0091]).addTo(map).bindPopup('<strong>U.S. Capitol</strong><br>Address zero.');
+  L.circleMarker([38.9170, -77.0320], { radius:7, color:'#8FC2CB', weight:2, fillColor:'#8FC2CB', fillOpacity:0.9 })
+    .addTo(map).bindPopup('<strong>14th &amp; U St NW</strong><br>Your target corridor.');
+
+  // =========================================================================
+  // PART 1 — Address points (unchanged)
+  // =========================================================================
+  const statusEl = document.getElementById('status');
+  const selectEl = document.getElementById('street-filter');
+  const retryBtn = document.getElementById('retry-btn');
+  const fallbackNote = document.getElementById('fallback-note');
+
+  const ADDR_BASE = 'https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Location_WebMercator/FeatureServer/0/query';
+  const ADDR_WHERE = "STATUS='ACTIVE' AND ((ADDRESS_NUMBER>=100 AND ADDRESS_NUMBER<=199) OR (ADDRESS_NUMBER>=1000 AND ADDRESS_NUMBER<=1999))";
+  const PAGE_SIZE = 2000;
+
+  let streetLayers = {};
+  const allLayer = L.layerGroup().addTo(map);
+  const addressRecords = [];
+
+  function streetKey(a){ return `${a.STREET_NAME || ''} ${a.STREET_TYPE || ''} ${a.QUADRANT || ''}`.trim(); }
+
+  async function fetchAddrPage(offset){
+    const params = new URLSearchParams({
+      where: ADDR_WHERE,
+      outFields: 'ADDRESS_NUMBER,STREET_NAME,STREET_TYPE,QUADRANT,LATITUDE,LONGITUDE',
+      returnGeometry: 'false', f: 'json',
+      resultRecordCount: String(PAGE_SIZE), resultOffset: String(offset), orderByFields: 'OBJECTID'
+    });
+    const res = await fetch(`${ADDR_BASE}?${params.toString()}`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message || 'ArcGIS query error');
+    return data.features || [];
+  }
+
+  function addAddrPoint(a){
+    if (a.LATITUDE == null || a.LONGITUDE == null) return;
+    const key = streetKey(a);
+    if (!streetLayers[key]) streetLayers[key] = L.layerGroup();
+    const marker = L.circleMarker([a.LATITUDE, a.LONGITUDE], {
+      radius: 2.4, color: '#E4BE4A', weight: 0, fillColor: '#E4BE4A', fillOpacity: 0.8
+    });
+    const label = `${a.ADDRESS_NUMBER} ${a.STREET_NAME || ''} ${a.STREET_TYPE || ''} ${a.QUADRANT || ''}`.trim();
+    marker.bindTooltip(label, { sticky: true, direction: 'top', opacity: 0.95 });
+    streetLayers[key].addLayer(marker);
+    allLayer.addLayer(marker);
+    addressRecords.push({ lat: a.LATITUDE, lon: a.LONGITUDE, marker, label, commute: null });
+  }
+
+  function tooltipHTML(r){
+    if (!r.commute) return r.label;
+    const c = r.commute;
+    if (c.mode === 'unreachable'){
+      return `<strong>${r.label}</strong><br>No route found within a reasonable distance.`;
+    }
+    if (c.mode === 'walk'){
+      return `<strong>${r.label}</strong><br>${c.time.toFixed(1)} min &mdash; walk only, no train needed`;
+    }
+    return `<strong>${r.label}</strong><br>${c.time.toFixed(1)} min via ${c.stationName}` +
+      `<br>walk ${c.walkToStation.toFixed(1)} + ride ${c.rideTime.toFixed(1)} + walk ${c.destWalk.toFixed(1)}`;
+  }
+
+  function populateDropdown(){
+    const keys = Object.keys(streetLayers).sort();
+    selectEl.innerHTML = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = '__all__'; allOpt.textContent = `All streets (${keys.length})`;
+    selectEl.appendChild(allOpt);
+    keys.forEach(k => {
+      const opt = document.createElement('option');
+      opt.value = k; opt.textContent = `${k} (${streetLayers[k].getLayers().length})`;
+      selectEl.appendChild(opt);
+    });
+    selectEl.disabled = false;
+  }
+
+  selectEl.addEventListener('change', () => {
+    map.removeLayer(allLayer);
+    Object.values(streetLayers).forEach(l => map.removeLayer(l));
+    if (selectEl.value === '__all__') allLayer.addTo(map);
+    else streetLayers[selectEl.value].addTo(map);
+  });
+
+  async function loadAddresses(){
+    statusEl.className = ''; statusEl.textContent = 'Connecting to maps2.dcgis.dc.gov…';
+    fallbackNote.style.display = 'none'; retryBtn.style.display = 'none';
+    allLayer.clearLayers(); streetLayers = {}; addressRecords.length = 0;
+    let offset = 0, total = 0;
+    try {
+      while (true){
+        const feats = await fetchAddrPage(offset);
+        feats.forEach(f => addAddrPoint(f.attributes));
+        total += feats.length;
+        statusEl.textContent = `Loaded ${total} address points…`;
+        if (feats.length < PAGE_SIZE) break;
+        offset += PAGE_SIZE;
+        if (offset > 200000) break;
+      }
+      populateDropdown();
+      statusEl.className = 'ready';
+      statusEl.textContent = `${total} real address points, starting with 1, across ${Object.keys(streetLayers).length} street segments`;
+    } catch (err){
+      statusEl.className = 'error';
+      statusEl.textContent = 'Live address pull failed: ' + err.message;
+      fallbackNote.style.display = 'block';
+      retryBtn.style.display = 'inline-block';
+    }
+  }
+  retryBtn.addEventListener('click', loadAddresses);
+
+  // =========================================================================
+  // PART 2 — Metro network. Tries WMATA's own API directly, then WMATA via a
+  // CORS proxy (api.wmata.com doesn't reliably allow direct browser calls
+  // from third-party pages), then falls back to DC GIS + a hardcoded line
+  // sequence if WMATA is unreachable either way.
+  // =========================================================================
+  const metroStatusEl = document.getElementById('metro-status');
+  const retryMetroBtn = document.getElementById('retry-metro-btn');
+  const wmataKeyInput = document.getElementById('wmata-key-input');
+  const DEMO_WMATA_KEY = 'e13626d03d8e4c03ac07f95541b3091b'; // WMATA's own published public demo key
+  const CORS_PROXIES = [
+    url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+    url => `https://corsproxy.io/?url=${encodeURIComponent(url)}`
+  ];
+
+  const debugEl = document.getElementById('metro-debug');
+  function debugLog(line){
+    const t = new Date().toLocaleTimeString();
+    debugEl.textContent += `[${t}] ${line}\n`;
+  }
+
+  const LINE_COLORS = { RD:'#E51937', OR:'#F7941D', SV:'#919D9D', BL:'#0077C0', YL:'#FFD100', GR:'#00A94F',
+                         RED:'#E51937', ORANGE:'#F7941D', SILVER:'#919D9D', BLUE:'#0077C0', YELLOW:'#FFD100', GREEN:'#00A94F' };
+  const TRANSFER_MINUTES = 3;
+
+  let stationsByCode = {};   // key -> {name, lat, lon, lines:[...], together1?, together2?}
+  let graph = {};            // key -> [{to, time}]
+  let metroReady = false;
+
+  function wmataKey(){ return (wmataKeyInput.value || '').trim() || DEMO_WMATA_KEY; }
+
+  function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+  async function wmataGet(path, params, proxyIndex){
+    const p = new URLSearchParams({ ...params, api_key: wmataKey() });
+    const target = `https://api.wmata.com${path}?${p.toString()}`;
+    const url = (proxyIndex == null) ? target : CORS_PROXIES[proxyIndex](target);
+
+    for (let attempt = 1; attempt <= 4; attempt++){
+      debugLog(`GET ${path} ${proxyIndex == null ? '(direct)' : '(proxy ' + (proxyIndex+1) + ')'}${attempt > 1 ? ` [retry ${attempt-1}]` : ''}`);
+      if (proxyIndex == null) await sleep(350); // pace direct calls so WMATA's rate limit doesn't trip
+      let res;
+      try {
+        res = await fetch(url);
+      } catch (networkErr){
+        debugLog(`  -> network error: ${networkErr.message} (usually means CORS blocked the request)`);
+        throw networkErr;
+      }
+      if (res.status === 429){
+        const wait = 800 * attempt;
+        debugLog(`  -> HTTP 429 (rate limited), waiting ${wait}ms before retrying`);
+        await sleep(wait);
+        continue;
+      }
+      if (!res.ok){
+        debugLog(`  -> HTTP ${res.status}`);
+        throw new Error(`WMATA HTTP ${res.status}`);
+      }
+      debugLog(`  -> OK`);
+      return res.json();
+    }
+    throw new Error('WMATA HTTP 429 (rate limited even after retries)');
+  }
+
+  function addEdge(a, b, minutes){
+    if (!graph[a]) graph[a] = [];
+    if (!graph[b]) graph[b] = [];
+    graph[a].push({ to: b, time: minutes });
+    graph[b].push({ to: a, time: minutes });
+  }
+
+  function dijkstra(start){
+    const dist = {}; Object.keys(graph).forEach(k => dist[k] = Infinity);
+    if (!(start in dist)) return dist;
+    dist[start] = 0;
+    const visited = new Set();
+    while (visited.size < Object.keys(dist).length){
+      let u = null, best = Infinity;
+      for (const k in dist){ if (!visited.has(k) && dist[k] < best){ best = dist[k]; u = k; } }
+      if (u === null) break;
+      visited.add(u);
+      (graph[u] || []).forEach(e => { if (dist[u] + e.time < dist[e.to]) dist[e.to] = dist[u] + e.time; });
+    }
+    return dist;
+  }
+
+  function distMiles(lat1, lon1, lat2, lon2){
+    const R = 3958.8, toRad = d => d * Math.PI / 180;
+    const dLat = toRad(lat2-lat1), dLon = toRad(lon2-lon1);
+    const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+    return R * 2 * Math.asin(Math.sqrt(a));
+  }
+
+  function nearestStations(lat, lon, n){
+    return Object.entries(stationsByCode)
+      .map(([code, s]) => ({ code, s, d: distMiles(lat, lon, s.lat, s.lon) }))
+      .sort((a,b) => a.d - b.d)
+      .slice(0, n);
+  }
+
+  function clearMetroLayers(){
+    map.eachLayer(l => { if (l._isMetroLayer) map.removeLayer(l); });
+    stationsByCode = {}; graph = {};
+  }
+
+  function drawStationMarkers(){
+    Object.entries(stationsByCode).forEach(([code, s]) => {
+      const m = L.circleMarker([s.lat, s.lon], { radius: 4.5, color:'#fff', weight:1.4, fillColor:'#12203A', fillOpacity:1 })
+        .addTo(map)
+        .bindPopup(`<strong>${s.name}</strong><br>${s.lines.join(', ')}`);
+      m._isMetroLayer = true;
+    });
+  }
+
+  async function loadMetroFromWMATA(proxyIndex){
+    const linesData = await wmataGet('/Rail.svc/json/jLines', {}, proxyIndex);
+    const stationsData = await wmataGet('/Rail.svc/json/jStations', {}, proxyIndex);
+
+    (stationsData.Stations || []).forEach(s => {
+      stationsByCode[s.Code] = {
+        name: s.Name, lat: s.Lat, lon: s.Lon,
+        together1: s.StationTogether1 || '', together2: s.StationTogether2 || '',
+        lines: [s.LineCode1, s.LineCode2, s.LineCode3, s.LineCode4].filter(Boolean)
+      };
+    });
+
+    let edgeCount = 0;
+    for (const line of (linesData.Lines || [])){
+      const path = await wmataGet('/Rail.svc/json/jPath',
+        { FromStationCode: line.StartStationCode, ToStationCode: line.EndStationCode }, proxyIndex);
+      const stops = path.Path || [];
+      for (let i = 0; i < stops.length - 1; i++){
+        const a = stops[i].StationCode, b = stops[i+1].StationCode;
+        let minutes = stops[i+1].AverageTimeToPrev;
+        if (!minutes || minutes <= 0){
+          const ca = stationsByCode[a], cb = stationsByCode[b];
+          minutes = ca && cb ? Math.max(distMiles(ca.lat, ca.lon, cb.lat, cb.lon) / 33 * 60, 1.5) : 2;
+        }
+        addEdge(a, b, minutes);
+        edgeCount++;
+      }
+      const latlngs = stops.filter(s => stationsByCode[s.StationCode])
+        .map(s => [stationsByCode[s.StationCode].lat, stationsByCode[s.StationCode].lon]);
+      if (latlngs.length > 1){
+        const poly = L.polyline(latlngs, { color: LINE_COLORS[line.LineCode] || '#999', weight: 3, opacity: 0.85 }).addTo(map);
+        poly._isMetroLayer = true;
+      }
+    }
+
+    Object.entries(stationsByCode).forEach(([code, s]) => {
+      [s.together1, s.together2].forEach(t => {
+        if (t && stationsByCode[t]) addEdge(code, t, TRANSFER_MINUTES);
+      });
+    });
+
+    drawStationMarkers();
+    return { stationCount: Object.keys(stationsByCode).length, edgeCount };
+  }
+
+  // Fallback: DC GIS "Metro Stations (Regional)" layer + a hardcoded, verified
+  // station order per line, used only if WMATA is unreachable from the browser.
+  const DCGIS_STATION_URL = 'https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Transportation_Rail_Bus_WebMercator/MapServer/51/query';
+  const TOPOLOGY = {
+    RED: ["Shady Grove","Rockville","Twinbrook",{n:"North Bethesda",a:["White Flint"]},
+      "Grosvenor-Strathmore","Medical Center","Bethesda","Friendship Heights","Tenleytown-AU",
+      "Van Ness-UDC","Cleveland Park","Woodley Park-Zoo/Adams Morgan","Dupont Circle","Farragut North",
+      "Metro Center","Gallery Place-Chinatown","Judiciary Square","Union Station","NoMa-Gallaudet U",
+      "Rhode Island Ave-Brentwood","Brookland-CUA","Fort Totten","Takoma","Silver Spring","Forest Glen",
+      "Wheaton","Glenmont"],
+    ORANGE: ["Vienna/Fairfax-GMU","Dunn Loring","West Falls Church","East Falls Church","Ballston-MU",
+      "Virginia Square-GMU","Clarendon","Court House","Rosslyn","Foggy Bottom-GWU","Farragut West",
+      "McPherson Square","Metro Center","Federal Triangle","Smithsonian","L'Enfant Plaza",
+      "Federal Center SW","Capitol South","Eastern Market","Potomac Ave","Stadium-Armory","Minnesota Ave",
+      "Deanwood","Cheverly","Landover","New Carrollton"],
+    SILVER: ["Ashburn","Loudoun Gateway",{n:"Washington Dulles International Airport",a:["Dulles Airport"]},
+      "Innovation Center","Herndon","Reston Town Center","Wiehle-Reston East","Spring Hill","Greensboro",
+      "Tysons","McLean","East Falls Church","Ballston-MU","Virginia Square-GMU","Clarendon","Court House",
+      "Rosslyn","Foggy Bottom-GWU","Farragut West","McPherson Square","Metro Center","Federal Triangle",
+      "Smithsonian","L'Enfant Plaza","Federal Center SW","Capitol South","Eastern Market","Potomac Ave",
+      "Stadium-Armory","Benning Road","Capitol Heights",{n:"Addison Road",a:["Addison Road-Seat Pleasant"]},"Morgan Boulevard",
+      "Downtown Largo"],
+    BLUE: ["Franconia-Springfield","Van Dorn Street","King St-Old Town","Braddock Road","Potomac Yard",
+      {n:"Ronald Reagan Washington National Airport",a:["Reagan National Airport","National Airport"]},
+      "Crystal City","Pentagon City","Pentagon","Arlington Cemetery","Rosslyn","Foggy Bottom-GWU",
+      "Farragut West","McPherson Square","Metro Center","Federal Triangle","Smithsonian","L'Enfant Plaza",
+      "Federal Center SW","Capitol South","Eastern Market","Potomac Ave","Stadium-Armory","Benning Road",
+      "Capitol Heights",{n:"Addison Road",a:["Addison Road-Seat Pleasant"]},"Morgan Boulevard","Downtown Largo"],
+    YELLOW: ["Huntington","Eisenhower Avenue","King St-Old Town","Braddock Road","Potomac Yard",
+      {n:"Ronald Reagan Washington National Airport",a:["Reagan National Airport","National Airport"]},
+      "Crystal City","Pentagon City","Pentagon","L'Enfant Plaza","Archives","Gallery Place-Chinatown",
+      "Mount Vernon Sq","Shaw-Howard U","U Street","Columbia Heights","Georgia Ave-Petworth","Fort Totten",
+      "West Hyattsville",{n:"Hyattsville Crossing",a:["Prince George's Plaza","Prince Georges Plaza"]},
+      "College Park-U of Md","Greenbelt"],
+    GREEN: ["Branch Ave","Suitland","Naylor Road","Southern Avenue","Congress Heights","Anacostia",
+      "Navy Yard-Ballpark","Waterfront","L'Enfant Plaza","Archives","Gallery Place-Chinatown","Mount Vernon Sq",
+      "Shaw-Howard U","U Street","Columbia Heights","Georgia Ave-Petworth","Fort Totten","West Hyattsville",
+      {n:"Hyattsville Crossing",a:["Prince George's Plaza","Prince Georges Plaza"]},"College Park-U of Md","Greenbelt"]
+  };
+
+  function norm(s){
+    return (s || '').toUpperCase()
+      .replace(/&/g,'AND').replace(/\bST\b/g,'STREET').replace(/\bAVE\b/g,'AVENUE')
+      .replace(/\bRD\b/g,'ROAD').replace(/\bMT\b/g,'MOUNT').replace(/\bSQ\b/g,'SQUARE')
+      .replace(/\bPL\b/g,'PLACE').replace(/\bHTS\b/g,'HEIGHTS').replace(/\bCTR\b/g,'CENTER')
+      .replace(/\bPK\b/g,'PARK').replace(/\bJCT\b/g,'JUNCTION')
+      .replace(/[^A-Z0-9]/g,'');
+  }
+  function stopEntries(stop){
+    return typeof stop === 'string' ? { canonical: stop, names: [stop] } : { canonical: stop.n, names: [stop.n, ...(stop.a || [])] };
+  }
+
+  // The 98 stations WMATA currently operates, derived from TOPOLOGY, used to
+  // verify completeness regardless of which source (WMATA or DC GIS) loaded.
+  const STATION_MANIFEST = (() => {
+    const seen = new Map();
+    Object.values(TOPOLOGY).forEach(stops => stops.forEach(stop => {
+      const { canonical, names } = stopEntries(stop);
+      if (!seen.has(canonical)) seen.set(canonical, names);
+    }));
+    return seen;
+  })();
+
+  function verifyCompleteness(){
+    const liveNames = Object.values(stationsByCode).map(s => norm(s.name));
+    const missing = [];
+    STATION_MANIFEST.forEach((names, canonical) => {
+      const found = names.some(nm => {
+        const target = norm(nm);
+        return liveNames.some(ln => ln === target || ln.startsWith(target) || target.startsWith(ln));
+      });
+      if (!found) missing.push(canonical);
+    });
+    const total = STATION_MANIFEST.size;
+    if (missing.length){
+      debugLog(`Completeness check: ${total - missing.length} of ${total} official stations accounted for. Missing: ${missing.join(', ')}`);
+    } else {
+      debugLog(`Completeness check: all ${total} official stations accounted for.`);
+    }
+    return { total, missing };
+  }
+
+  async function loadMetroFromDCGIS(){
+    const params = new URLSearchParams({ where:'1=1', outFields:'NAME,LINE', returnGeometry:'true', f:'geojson', outSR:'4326' });
+    debugLog('GET DC GIS Metro Stations (Regional)');
+    let res;
+    try {
+      res = await fetch(`${DCGIS_STATION_URL}?${params.toString()}`);
+    } catch (networkErr){
+      debugLog(`  -> network error: ${networkErr.message}`);
+      throw networkErr;
+    }
+    if (!res.ok){ debugLog(`  -> HTTP ${res.status}`); throw new Error('HTTP ' + res.status); }
+    debugLog('  -> OK, matching against hardcoded line sequence…');
+    const gj = await res.json();
+    const liveByNorm = {};
+    (gj.features || []).forEach(f => {
+      const nm = f.properties && f.properties.NAME, c = f.geometry && f.geometry.coordinates;
+      if (nm && c) liveByNorm[norm(nm)] = { lat: c[1], lon: c[0] };
+    });
+
+    const missing = [];
+    Object.entries(TOPOLOGY).forEach(([line, stops]) => {
+      stops.forEach(stop => {
+        const { canonical, names } = stopEntries(stop);
+        if (stationsByCode[canonical]) { stationsByCode[canonical].lines.push(line); return; }
+        let hit = null;
+        for (const nm of names){ if (liveByNorm[norm(nm)]){ hit = liveByNorm[norm(nm)]; break; } }
+        if (!hit){
+          // DC GIS sometimes stores a station's subtitle appended to its name
+          // (e.g. "Mount Vernon Sq/7th St-Convention Center"). Try a looser
+          // match in both directions before giving up on this station.
+          for (const nm of names){
+            const target = norm(nm);
+            const found = Object.keys(liveByNorm).find(k => k.startsWith(target) || target.startsWith(k));
+            if (found){ hit = liveByNorm[found]; break; }
+          }
+        }
+        if (hit) stationsByCode[canonical] = { name: canonical, lat: hit.lat, lon: hit.lon, lines: [line] };
+        else missing.push(canonical);
+      });
+    });
+    if (missing.length){
+      debugLog(`  -> ${missing.length} station(s) did not match DC GIS's names and were dropped: ${[...new Set(missing)].join(', ')}`);
+    } else {
+      debugLog('  -> every station in the line sequence matched');
+    }
+
+    let edgeCount = 0;
+    Object.entries(TOPOLOGY).forEach(([line, stops]) => {
+      const seq = stops.map(stopEntries).map(x => x.canonical).filter(c => stationsByCode[c]);
+      for (let i = 0; i < seq.length - 1; i++){
+        const a = seq[i], b = seq[i+1], ca = stationsByCode[a], cb = stationsByCode[b];
+        const minutes = Math.max(distMiles(ca.lat, ca.lon, cb.lat, cb.lon) / 33 * 60, 1.5);
+        addEdge(a, b, minutes);
+        edgeCount++;
+      }
+      const latlngs = seq.map(c => [stationsByCode[c].lat, stationsByCode[c].lon]);
+      if (latlngs.length > 1){
+        const poly = L.polyline(latlngs, { color: LINE_COLORS[line] || '#999', weight: 3, opacity: 0.85 }).addTo(map);
+        poly._isMetroLayer = true;
+      }
+    });
+
+    drawStationMarkers();
+    return { stationCount: Object.keys(stationsByCode).length, edgeCount };
+  }
+
+  async function loadMetro(){
+    metroStatusEl.className = ''; metroStatusEl.textContent = 'Loading Metro network from WMATA…';
+    retryMetroBtn.style.display = 'none';
+    debugEl.textContent = '';
+    clearMetroLayers();
+
+    debugLog('--- attempt 1: direct WMATA call ---');
+    try {
+      const r = await loadMetroFromWMATA(null);
+      metroReady = true;
+      metroStatusEl.className = 'ready';
+      const chk1 = verifyCompleteness();
+      metroStatusEl.textContent = `Metro: ${r.stationCount} stations, ${r.edgeCount} ride segments, straight from WMATA — ${chk1.total - chk1.missing.length}/${chk1.total} official stations verified${chk1.missing.length ? ' (missing: ' + chk1.missing.join(', ') + ')' : ''}`;
+      debugLog('SUCCESS via direct WMATA call.');
+      return;
+    } catch (e1){ debugLog(`attempt 1 failed: ${e1.message}`); }
+
+    for (let i = 0; i < CORS_PROXIES.length; i++){
+      clearMetroLayers();
+      metroStatusEl.textContent = `Direct WMATA call blocked here, retrying through proxy ${i+1} of ${CORS_PROXIES.length}…`;
+      debugLog(`--- attempt ${i+2}: WMATA via proxy ${i+1} ---`);
+      try {
+        const r = await loadMetroFromWMATA(i);
+        metroReady = true;
+        metroStatusEl.className = 'ready';
+        const chkP = verifyCompleteness();
+        metroStatusEl.textContent = `Metro: ${r.stationCount} stations, ${r.edgeCount} ride segments, from WMATA via proxy ${i+1} — ${chkP.total - chkP.missing.length}/${chkP.total} official stations verified${chkP.missing.length ? ' (missing: ' + chkP.missing.join(', ') + ')' : ''}`;
+        debugLog(`SUCCESS via proxy ${i+1}.`);
+        return;
+      } catch (eProxy){ debugLog(`attempt ${i+2} failed: ${eProxy.message}`); }
+    }
+
+    clearMetroLayers();
+    metroStatusEl.textContent = 'WMATA unreachable from here on every route, falling back to DC GIS + modeled line data…';
+    debugLog('--- final attempt: DC GIS fallback ---');
+    try {
+      const r = await loadMetroFromDCGIS();
+      metroReady = true;
+      metroStatusEl.className = 'ready';
+      const chk3 = verifyCompleteness();
+      metroStatusEl.textContent = `Metro: ${r.stationCount} stations, ${r.edgeCount} ride segments (DC GIS fallback) — ${chk3.total - chk3.missing.length}/${chk3.total} official stations verified${chk3.missing.length ? ' (missing: ' + chk3.missing.join(', ') + ')' : ''}`;
+      debugLog(`SUCCESS via DC GIS fallback.`);
+    } catch (e3){
+      debugLog(`DC GIS fallback also failed: ${e3.message}`);
+      metroStatusEl.className = 'error';
+      metroStatusEl.textContent = 'Metro overlay failed on every source — open the log below and share it with Claude.';
+      fallbackNote.style.display = 'block';
+      retryMetroBtn.style.display = 'inline-block';
+      document.getElementById('metro-debug-wrap').open = true;
+    }
+  }
+  retryMetroBtn.addEventListener('click', loadMetro);
+
+  // =========================================================================
+  // PART 3 — Commute filter: real routed walk for the destination, real ride
+  // times from WMATA for the transit leg, estimated walk for bulk candidates.
+  // =========================================================================
+  const destInput = document.getElementById('dest-input');
+  const budgetInput = document.getElementById('budget-input');
+  const computeBtn = document.getElementById('compute-btn');
+  const clearBtn = document.getElementById('clear-btn');
+  const commuteStatus = document.getElementById('commute-status');
+
+  const WALK_MPH = 3.0, WALK_CIRCUITY = 1.3;
+  function estimatedWalkMinutes(lat1, lon1, lat2, lon2){
+    return (distMiles(lat1, lon1, lat2, lon2) * WALK_CIRCUITY) / WALK_MPH * 60;
+  }
+
+  async function geocode(query){
+    const params = new URLSearchParams({ format:'json', limit:'1', countrycodes:'us', q: query });
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (!data.length) throw new Error('No match for that address');
+    return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
+  }
+
+  // Real routed walking time in minutes via the public OSRM foot profile. Returns
+  // null (rather than throwing) so callers can fall back to the estimate.
+  async function routedWalkMinutes(lat1, lon1, lat2, lon2){
+    try {
+      const url = `https://routing.openstreetmap.de/routed-foot/route/v1/foot/${lon1},${lat1};${lon2},${lat2}?overview=false`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data.code !== 'Ok' || !data.routes || !data.routes.length) return null;
+      return data.routes[0].duration / 60;
+    } catch (e){ return null; }
+  }
+
+  function resetMarkerStyles(){
+    addressRecords.forEach(r => {
+      r.marker.setStyle({ radius:2.4, color:'#E4BE4A', fillColor:'#E4BE4A', fillOpacity:0.8 });
+      r.commute = null;
+      if (r.marker.getTooltip()) r.marker.unbindTooltip();
+      r.marker.bindTooltip(r.label, { sticky: true, direction: 'top', opacity: 0.95 });
+    });
+  }
+
+  computeBtn.addEventListener('click', async () => {
+    if (!metroReady){ commuteStatus.className='error'; commuteStatus.textContent='Metro data is still loading, try again in a moment.'; return; }
+    if (!addressRecords.length){ commuteStatus.className='error'; commuteStatus.textContent='Address points are still loading, try again in a moment.'; return; }
+    const destQuery = destInput.value.trim();
+    if (!destQuery){ commuteStatus.className='error'; commuteStatus.textContent='Enter a destination address first.'; return; }
+    const budget = parseFloat(budgetInput.value) || 20;
+
+    commuteStatus.className = ''; commuteStatus.textContent = 'Finding that address…';
+    try {
+      const q = /washington|dc|district of columbia/i.test(destQuery) ? destQuery : `${destQuery}, Washington, DC`;
+      const dest = await geocode(q);
+
+      commuteStatus.textContent = 'Checking real walking routes to the 3 nearest stations…';
+      const candidates = nearestStations(dest.lat, dest.lon, 3);
+      let destStationCode = candidates[0].code;
+      let destStationWalk = estimatedWalkMinutes(dest.lat, dest.lon, candidates[0].s.lat, candidates[0].s.lon);
+      let usedRealWalk = false;
+
+      const routedTimes = await Promise.all(candidates.map(c => routedWalkMinutes(dest.lat, dest.lon, c.s.lat, c.s.lon)));
+      if (routedTimes.some(t => t !== null)){
+        let bestIdx = -1, bestTime = Infinity;
+        routedTimes.forEach((t, i) => { if (t !== null && t < bestTime){ bestTime = t; bestIdx = i; } });
+        if (bestIdx >= 0){ destStationCode = candidates[bestIdx].code; destStationWalk = bestTime; usedRealWalk = true; }
+      }
+      const destStation = stationsByCode[destStationCode];
+
+      commuteStatus.textContent = `Nearest station: ${destStation.name} (${usedRealWalk ? 'real routed walk' : 'estimated walk'}: ${destStationWalk.toFixed(1)} min). Computing reachable addresses…`;
+
+      const timeFromDest = dijkstra(destStationCode);
+
+      // Green (fast) -> amber -> red (right at budget). Anything over budget
+      // stays a dim, uncolored gray so the gradient reads cleanly.
+      function commuteColor(t, budget){
+        const GREEN_ZONE = 5; // minutes; anything this fast or faster is just green
+        if (budget <= GREEN_ZONE){
+          const frac = Math.max(0, Math.min(1, t / budget));
+          return `hsl(${(135 - 135 * frac).toFixed(0)}, 72%, 54%)`;
+        }
+        if (t <= GREEN_ZONE) return 'hsl(135, 72%, 54%)';
+        const frac = Math.max(0, Math.min(1, (t - GREEN_ZONE) / (budget - GREEN_ZONE)));
+        const hue = 135 - 135 * frac;
+        return `hsl(${hue.toFixed(0)}, 72%, 54%)`;
+      }
+
+      let pass = 0;
+      addressRecords.forEach(r => {
+        const near = nearestStations(r.lat, r.lon, 1)[0];
+        let transitTotal = Infinity, walkToStation = 0, rideTime = 0;
+        if (near && timeFromDest[near.code] !== undefined && timeFromDest[near.code] < Infinity){
+          walkToStation = estimatedWalkMinutes(r.lat, r.lon, near.s.lat, near.s.lon);
+          rideTime = timeFromDest[near.code];
+          transitTotal = walkToStation + rideTime + destStationWalk;
+        }
+        const directWalk = estimatedWalkMinutes(r.lat, r.lon, dest.lat, dest.lon);
+        const WALK_ONLY_CUTOFF = 15; // only offer "just walk" as an option under this
+        const useWalking = directWalk <= WALK_ONLY_CUTOFF && directWalk <= transitTotal;
+        const total = useWalking ? directWalk : transitTotal;
+
+        r.commute = useWalking
+          ? { mode: 'walk', time: total }
+          : (transitTotal < Infinity
+              ? { mode: 'transit', time: total, walkToStation, rideTime, destWalk: destStationWalk, stationName: near.s.name }
+              : { mode: 'unreachable', time: Infinity });
+
+        if (r.marker.getTooltip()) r.marker.unbindTooltip();
+        r.marker.bindTooltip(tooltipHTML(r), { direction: 'top', offset: [0, -4], sticky: true, className: 'commute-tooltip' });
+
+        if (total <= budget){
+          pass++;
+          const col = commuteColor(total, budget);
+          r.marker.setStyle({ radius:3.2, color: col, fillColor: col, fillOpacity: 0.92 });
+        } else {
+          r.marker.setStyle({ radius:2, color:'#3A4658', fillColor:'#3A4658', fillOpacity:0.22 });
+        }
+      });
+
+      commuteStatus.className = 'ready';
+      commuteStatus.textContent =
+        `${pass} of ${addressRecords.length} 1-addresses are within ${budget} min of ${destQuery}\n` +
+        `via ${destStation.name} (${usedRealWalk ? 'real routed' : 'estimated'} walk of ${destStationWalk.toFixed(1)} min on that end).`;
+    } catch (err){
+      commuteStatus.className = 'error';
+      commuteStatus.textContent = 'Could not compute that: ' + err.message + '. Try adding NW/NE/SW/SE or a ZIP code.';
+    }
+  });
+
+  clearBtn.addEventListener('click', () => {
+    resetMarkerStyles();
+    commuteStatus.className = '';
+    commuteStatus.textContent = 'Enter a destination and a time budget to highlight which 1-addresses qualify.';
+  });
+
+  loadAddresses();
+  loadMetro();
+</script>
+</body>
+</html>
