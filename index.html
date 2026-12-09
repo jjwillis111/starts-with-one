@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Starts With One — real addresses + live Metro trip planner</title>
+<title>Starts with 1 | DC address number map</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -34,7 +34,7 @@
   .titleblock{ display:flex; flex-direction:column; gap:6px; }
   .eyebrow{ font-family:var(--font-mono); font-size:12px; letter-spacing:0.18em; text-transform:uppercase; color:var(--brass-bright); }
   h1{ font-family:var(--font-display); font-weight:600; font-size:clamp(30px, 4.5vw, 46px); margin:0; letter-spacing:-0.01em; }
-  .subtitle{ color:var(--muted); max-width:640px; font-size:14.5px; margin-top:2px; }
+  .subtitle{ color:var(--muted); max-width:660px; font-size:14.5px; margin-top:2px; }
   .compass{ flex-shrink:0; width:72px; height:72px; opacity:0.9; }
 
   .panel{
@@ -51,6 +51,7 @@
   }
   #dest-input{ min-width:260px; flex:1; }
   #budget-input{ width:80px; }
+  #pattern-input{ width:260px; max-width:100%; }
   #wmata-key-input{ width:220px; }
   button.action{
     background:rgba(201,162,39,0.15); border:1px solid var(--brass); color:var(--brass-bright);
@@ -61,6 +62,15 @@
     background:transparent; border:1px solid var(--line); color:var(--muted);
     font-family:var(--font-mono); font-size:13px; padding:9px 14px; border-radius:3px; cursor:pointer;
   }
+  .chips{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+  .chips-label{ font-family:var(--font-mono); font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; }
+  .chip{
+    background:rgba(0,0,0,0.22); border:1px solid var(--line); color:var(--text);
+    font-family:var(--font-mono); font-size:12px; padding:5px 11px; border-radius:99px; cursor:pointer;
+  }
+  .chip:hover, .chip.active{ border-color:var(--brass); color:var(--brass-bright); }
+  .hint{ font-family:var(--font-mono); font-size:12px; color:var(--muted); margin-top:10px; }
+  .hint.error{ color:#e2836f; }
   #commute-status{ font-family:var(--font-mono); font-size:12.5px; color:var(--muted); margin-top:12px; white-space:pre-line; }
   #commute-status.ready{ color:var(--teal-bright); }
   #commute-status.error{ color:#e2836f; }
@@ -73,19 +83,29 @@
   }
   select{
     background:rgba(0,0,0,0.25); border:1px solid var(--line); color:var(--text);
-    font-family:var(--font-mono); font-size:13px; padding:8px 10px; border-radius:3px; max-width:280px;
+    font-family:var(--font-mono); font-size:13px; padding:9px 10px; border-radius:3px; max-width:280px;
   }
+  #mode-select{ min-width:190px; }
   #status{ color:var(--muted); } #status.ready{ color:var(--brass-bright); } #status.error{ color:#e2836f; }
   #metro-status{ color:var(--muted); } #metro-status.ready{ color:#63E0BF; } #metro-status.error{ color:#e2836f; }
 
-  #map{ height:660px; width:100%; border-radius:3px; border:1px solid var(--line); background:var(--ink-2); }
+  #map{ height:min(660px, 78vh); min-height:440px; width:100%; border-radius:3px; border:1px solid var(--line); background:var(--ink-2); }
+  .map-hint{ font-family:var(--font-mono); font-size:11.5px; color:var(--muted); margin-top:8px; }
 
-  .legend{ display:flex; gap:16px; flex-wrap:wrap; font-family:var(--font-mono); font-size:11.5px; color:var(--muted); margin-top:10px; }
+  .legend{ display:flex; gap:16px; flex-wrap:wrap; align-items:center; font-family:var(--font-mono); font-size:11.5px; color:var(--muted); margin-top:10px; }
   .legend-item{ display:flex; align-items:center; gap:6px; }
   .dot{ width:10px; height:10px; border-radius:50%; display:inline-block; }
+  .swatch{ width:18px; height:4px; border-radius:2px; display:inline-block; }
+  .lg-station{ width:11px; height:11px; border-radius:50%; background:#12203A; border:2px solid #fff; display:inline-block; }
+  .lg-dest{ width:12px; height:12px; border-radius:50%; background:#63E0BF; border:2px solid #fff; box-shadow:0 0 0 1.5px #0B1424; display:inline-block; }
+  .lg-ring{ width:14px; height:14px; border-radius:50%; border:3px solid #63E0BF; background:rgba(99,224,191,0.18); display:inline-block; }
 
   .note{ margin-top:18px; padding:16px 18px; border-left:3px solid var(--brass); background:rgba(0,0,0,0.2); border-radius:0 3px 3px 0; font-size:13.5px; }
   .note p{ margin:0 0 8px; } .note p:last-child{ margin-bottom:0; } .note .muted{ color:var(--muted); font-size:12.5px; }
+
+  .about{ margin-top:22px; margin-bottom:0; }
+  .about p{ margin:0 0 10px; font-size:14.5px; max-width:760px; }
+  .about p:last-child{ margin-bottom:0; }
 
   footer{ margin-top:24px; padding-top:16px; border-top:1px solid var(--line); font-size:12px; color:var(--muted); }
   footer a{ color:#8FC2CB; }
@@ -100,8 +120,22 @@
   .leaflet-tooltip-top:before{ border-top-color:var(--brass); }
   .leaflet-tile-pane{ filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(0.92) saturate(0.55); }
   .leaflet-container a{ color:#8FC2CB; }
+  .leaflet-container{ font-family:var(--font-body); }
   .commute-tooltip strong, .leaflet-tooltip strong{ color:var(--brass-bright); font-family:var(--font-body); }
+  .leaflet-control-scale-line{ background:rgba(20,31,50,0.8); color:var(--text); border-color:var(--muted); }
   .retry-btn{ background:rgba(201,162,39,0.15); border:1px solid var(--brass); color:var(--brass-bright); font-family:var(--font-mono); font-size:12px; padding:6px 12px; border-radius:3px; cursor:pointer; }
+
+  .station-label{ background:rgba(11,20,36,0.82); border:none; color:#fff; font-size:11px; padding:2px 6px; box-shadow:none; }
+  .station-label:before{ display:none; }
+  .pin-label{ background:#0B1424; border:1px solid #63E0BF; color:#fff; font-size:11.5px; padding:3px 8px; white-space:nowrap; }
+  .pin-label strong{ color:#63E0BF; }
+
+  .pin{ position:relative; width:34px; height:34px; }
+  .pin .pulse{ position:absolute; inset:0; border-radius:50%; border:2px solid #63E0BF; animation:pinpulse 1.9s ease-out infinite; }
+  .pin .core{ position:absolute; left:9px; top:9px; width:16px; height:16px; border-radius:50%; background:#63E0BF; border:3px solid #fff; box-shadow:0 0 0 2px #0B1424, 0 2px 8px rgba(0,0,0,0.6); }
+  .pin.station .core{ left:5px; top:5px; width:24px; height:24px; background:rgba(99,224,191,0.2); border:3px solid #63E0BF; box-shadow:0 0 0 2px #0B1424; }
+  @keyframes pinpulse{ 0%{ transform:scale(0.4); opacity:1; } 100%{ transform:scale(1.35); opacity:0; } }
+  @media (prefers-reduced-motion: reduce){ .pin .pulse{ animation:none; opacity:0.5; } }
 </style>
 </head>
 <body>
@@ -109,11 +143,11 @@
 
   <header>
     <div class="titleblock">
-      <div class="eyebrow">WMATA Rail API + DC Master Address Repository</div>
-      <h1>Starts With One</h1>
-      <div class="subtitle">Real DC address points that start with 1, the actual Metro network pulled from WMATA's own API, and a commute filter that uses real inter-station ride times plus a real routed walk for your destination.</div>
+      <div class="eyebrow">DC Master Address Repository + WMATA Rail</div>
+      <h1 id="page-h1">Starts with 1</h1>
+      <div class="subtitle">Every real DC address point that matches the number pattern you choose, the actual Metro network on its real track, and a commute filter that uses real inter-station ride times plus a real routed walk for your destination.</div>
     </div>
-    <svg class="compass" viewBox="0 0 100 100">
+    <svg class="compass" viewBox="0 0 100 100" aria-hidden="true">
       <circle cx="50" cy="50" r="46" fill="none" stroke="#5E8F97" stroke-width="1"/>
       <circle cx="50" cy="50" r="2" fill="#E4BE4A"/>
       <path d="M50 6 L56 46 L50 40 L44 46 Z" fill="#E4BE4A"/>
@@ -123,6 +157,39 @@
       <text x="50" y="20" text-anchor="middle" fill="#EDE7D8" font-size="9" font-family="IBM Plex Mono">N</text>
     </svg>
   </header>
+
+  <div class="panel" id="pattern-panel">
+    <h2>Which numbers?</h2>
+    <div class="commute-row">
+      <div class="field">
+        <label for="mode-select">Show addresses that</label>
+        <select id="mode-select">
+          <option value="starts">start with</option>
+          <option value="ends">end with</option>
+          <option value="contains">contain</option>
+          <option value="exact">are exactly</option>
+          <option value="angel">are angel numbers</option>
+          <option value="palin">are palindromes</option>
+        </select>
+      </div>
+      <div class="field" id="pattern-field">
+        <label for="pattern-input" id="pattern-label">Starting digits</label>
+        <input type="text" id="pattern-input" value="1" inputmode="numeric" autocomplete="off" placeholder="1">
+      </div>
+      <button class="action" id="pattern-go">Show on map</button>
+    </div>
+    <div class="chips" id="chips">
+      <span class="chips-label">Try</span>
+      <button class="chip" data-mode="starts" data-q="1">starts with 1</button>
+      <button class="chip" data-mode="starts" data-q="9">starts with 9</button>
+      <button class="chip" data-mode="ends" data-q="00">ends with 00</button>
+      <button class="chip" data-mode="contains" data-q="7">contains 7</button>
+      <button class="chip" data-mode="exact" data-q="1234">exactly 1234</button>
+      <button class="chip" data-mode="angel" data-q="">angel numbers</button>
+      <button class="chip" data-mode="palin" data-q="">palindromes</button>
+    </div>
+    <div class="hint" id="pattern-hint"></div>
+  </div>
 
   <div class="panel">
     <h2>Commute filter</h2>
@@ -145,12 +212,12 @@
         <input type="text" id="wmata-key-input" placeholder="paste a free key from developer.wmata.com">
       </div>
     </details>
-    <div id="commute-status">Enter a destination and a time budget to highlight which 1-addresses qualify.</div>
+    <div id="commute-status">Enter a destination and a time budget to color the matching addresses by commute time.</div>
   </div>
 
   <div class="controls">
-    <div id="status">Connecting to maps2.dcgis.dc.gov for address points…</div>
-    <div id="metro-status">Loading Metro network from WMATA…</div>
+    <div id="status">Connecting to maps2.dcgis.dc.gov for address points...</div>
+    <div id="metro-status">Loading Metro network...</div>
     <select id="street-filter" disabled>
       <option>All streets</option>
     </select>
@@ -164,25 +231,43 @@
   </details>
 
   <div id="map"></div>
+  <div class="map-hint">Scroll or pinch over the map to zoom it. Drag to pan. Shift-drag draws a zoom box. Dots grow as you zoom in.</div>
 
   <div class="legend">
-    <div class="legend-item"><span class="dot" style="background:#E4BE4A;"></span> 1-address (unfiltered)</div>
+    <div class="legend-item"><span class="dot" style="background:#E4BE4A;"></span> <span id="legend-pattern">addresses starting with 1</span> (unfiltered)</div>
     <div class="legend-item">
       commute time:
       <span style="display:inline-block; width:90px; height:10px; border-radius:2px; margin:0 4px; vertical-align:middle; background:linear-gradient(90deg, hsl(135,72%,54%) 0%, hsl(135,72%,54%) 25%, hsl(68,72%,54%) 62%, hsl(0,72%,54%) 100%);"></span>
-      &le;5 min &rarr; right at budget
+      5 min or less to right at budget
     </div>
     <div class="legend-item"><span class="dot" style="background:#3A4658;"></span> beyond your budget</div>
-    <div class="legend-item"><span class="dot" style="background:#E51937;"></span> Metro station</div>
+    <div class="legend-item"><span class="lg-dest"></span> your destination</div>
+    <div class="legend-item"><span class="lg-ring"></span> station you would use there</div>
+    <div class="legend-item"><span class="lg-station"></span> Metro station</div>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><span class="swatch" style="background:#E51937;"></span> Red</div>
+    <div class="legend-item"><span class="swatch" style="background:#F7941D;"></span> Orange</div>
+    <div class="legend-item"><span class="swatch" style="background:#A7ADB0;"></span> Silver</div>
+    <div class="legend-item"><span class="swatch" style="background:#0077C0;"></span> Blue</div>
+    <div class="legend-item"><span class="swatch" style="background:#FFD100;"></span> Yellow</div>
+    <div class="legend-item"><span class="swatch" style="background:#00A94F;"></span> Green</div>
+    <div class="legend-item">Lines that share track run side by side.</div>
   </div>
 
   <div class="note" id="fallback-note" style="display:none;">
     <p>A live data pull didn't go through. Check your connection and use the retry buttons above. The page queries public APIs directly from your browser.</p>
   </div>
 
+  <section class="panel about" id="about">
+    <h2>About this site</h2>
+    <p>This started as a late-night thought. Every place I have ever lived has had an address that starts with the number 1 (1863, 142, and so on), and when I started apartment hunting in DC, the city's grid system made it hard to tell which listings fit. So I built a map of every real DC address that starts with 1.</p>
+    <p>From there it grew: a Metro overlay, then a commute filter that colors addresses by how long it takes to reach a destination, and finally the option to search for any number at all. Starts with, ends with, contains, an exact number, angel numbers, palindromes. If your lucky number is 9, or 1234, or 777, the map will find it.</p>
+  </section>
+
   <div class="note">
-    <p>What's real here: with a WMATA key entered, the Metro lines, stations, and inter-station ride times come straight from WMATA's own published rail data. Without one, station locations still come from DC GIS (all 98 verified) but ride times are modeled from distance. Your destination's walk to its nearest station is a real routed walking path, checked against the three closest stations, not a straight line. The one modeled piece is the walk from each of the thousands of candidate addresses to its own nearest station: querying a real router for every single one wasn't practical, so those legs use distance with a detour allowance at an average walking pace. None of this reads live schedules or delays, so treat it as a strong planning estimate, not a minute-by-minute trip plan.</p>
-    <p class="muted">Sources: DC GIS Master Address Repository (Address Points, maps2.dcgis.dc.gov) &middot; WMATA Rail API (api.wmata.com, with your own free key) &middot; OpenStreetMap Nominatim for geocoding &middot; FOSSGIS/OSRM (routing.openstreetmap.de) for routed walking.</p>
+    <p>What's real here: the address points are the District's own active address records. The Metro track is the real alignment from DC GIS, with lines that share track drawn side by side. With a WMATA key entered, stations and inter-station ride times come straight from WMATA's own published rail data; without one, station locations still come from DC GIS (all 98 verified) but ride times are modeled from distance. Your destination's walk to its nearest station is a real routed walking path, checked against the three closest stations, not a straight line. The one modeled piece is the walk from each candidate address to its own nearest station: querying a real router for every single one wasn't practical, so those legs use distance with a detour allowance at an average walking pace. None of this reads live schedules or delays, so treat it as a strong planning estimate, not a minute-by-minute trip plan.</p>
+    <p class="muted">Sources: DC GIS Master Address Repository and Metro Lines (maps2.dcgis.dc.gov) &middot; WMATA Rail API (api.wmata.com, with your own free key) &middot; OpenStreetMap Nominatim for geocoding &middot; FOSSGIS/OSRM (routing.openstreetmap.de) for routed walking &middot; Leaflet.PolylineOffset (MIT) for side-by-side shared track.</p>
   </div>
 
   <footer>Data: DC GIS Open Data &middot; WMATA Developer API &middot; OpenStreetMap Nominatim &amp; OSRM &middot; <a href="https://developer.wmata.com/" target="_blank" rel="noopener">developer.wmata.com</a></footer>
@@ -191,20 +276,373 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
-  const map = L.map('map', { scrollWheelZoom:false, preferCanvas:true }).setView([38.9072, -77.0369], 12);
+/* Leaflet.PolylineOffset 1.1.1, MIT License, https://github.com/bbecquet/Leaflet.PolylineOffset (inlined) */
+(function (factory, window) {
+    if (typeof define === 'function' && define.amd) {
+        define(['leaflet'], factory);
+    } else if (typeof exports === 'object') {
+        module.exports = factory(require('leaflet'));
+    }
+    if (typeof window !== 'undefined' && window.L) {
+        window.L.PolylineOffset = factory(L);
+    }
+}(function (L) {
+
+function forEachPair(list, callback) {
+    if (!list || list.length < 1) { return; }
+    for (var i = 1, l = list.length; i < l; i++) {
+        callback(list[i-1], list[i]);
+    }
+}
+
+/**
+Find the coefficients (a,b) of a line of equation y = a.x + b,
+or the constant x for vertical lines
+Return null if there's no equation possible
+*/
+function lineEquation(pt1, pt2) {
+    if (pt1.x === pt2.x) {
+        return pt1.y === pt2.y ? null : { x: pt1.x };
+    }
+
+    var a = (pt2.y - pt1.y) / (pt2.x - pt1.x);
+    return {
+        a: a,
+        b: pt1.y - a * pt1.x,
+    };
+}
+
+/**
+Return the intersection point of two lines defined by two points each
+Return null when there's no unique intersection
+*/
+function intersection(l1a, l1b, l2a, l2b) {
+    var line1 = lineEquation(l1a, l1b);
+    var line2 = lineEquation(l2a, l2b);
+
+    if (line1 === null || line2 === null) {
+        return null;
+    }
+
+    if (line1.hasOwnProperty('x')) {
+        return line2.hasOwnProperty('x')
+            ? null
+            : {
+                x: line1.x,
+                y: line2.a * line1.x + line2.b,
+            };
+    }
+    if (line2.hasOwnProperty('x')) {
+        return {
+            x: line2.x,
+            y: line1.a * line2.x + line1.b,
+        };
+    }
+
+    if (line1.a === line2.a) {
+        return null;
+    }
+
+    var x = (line2.b - line1.b) / (line1.a - line2.a);
+    return {
+        x: x,
+        y: line1.a * x + line1.b,
+    };
+}
+
+function translatePoint(pt, dist, heading) {
+    return {
+        x: pt.x + dist * Math.cos(heading),
+        y: pt.y + dist * Math.sin(heading),
+    };
+}
+
+var PolylineOffset = {
+    offsetPointLine: function(points, distance) {
+        var offsetSegments = [];
+
+        forEachPair(points, L.bind(function(a, b) {
+            if (a.x === b.x && a.y === b.y) { return; }
+
+            // angles in (-PI, PI]
+            var segmentAngle = Math.atan2(a.y - b.y, a.x - b.x);
+            var offsetAngle = segmentAngle - Math.PI/2;
+
+            offsetSegments.push({
+                offsetAngle: offsetAngle,
+                original: [a, b],
+                offset: [
+                    translatePoint(a, distance, offsetAngle),
+                    translatePoint(b, distance, offsetAngle)
+                ]
+            });
+        }, this));
+
+        return offsetSegments;
+    },
+
+    offsetPoints: function(pts, offset) {
+        var offsetSegments = this.offsetPointLine(pts, offset);
+        return this.joinLineSegments(offsetSegments, offset);
+    },
+
+    /**
+    Join 2 line segments defined by 2 points each with a circular arc
+    */
+    joinSegments: function(s1, s2, offset) {
+        // TODO: different join styles
+        return this.circularArc(s1, s2, offset)
+            .filter(function(x) { return x; })
+    },
+
+    joinLineSegments: function(segments, offset) {
+        var joinedPoints = [];
+        var first = segments[0];
+        var last = segments[segments.length - 1];
+
+        if (first && last) {
+            joinedPoints.push(first.offset[0]);
+            forEachPair(segments, L.bind(function(s1, s2) {
+                joinedPoints = joinedPoints.concat(this.joinSegments(s1, s2, offset));
+            }, this));
+            joinedPoints.push(last.offset[1]);
+        }
+
+        return joinedPoints;
+    },
+
+    segmentAsVector: function(s) {
+        return {
+            x: s[1].x - s[0].x,
+            y: s[1].y - s[0].y,
+        };
+    },
+
+    getSignedAngle: function(s1, s2) {
+        const a = this.segmentAsVector(s1);
+        const b = this.segmentAsVector(s2);
+        return Math.atan2(a.x * b.y - a.y * b.x, a.x * b.x + a.y * b.y);
+    },
+
+    /**
+    Interpolates points between two offset segments in a circular form
+    */
+    circularArc: function(s1, s2, distance) {
+        // if the segments are the same angle,
+        // there should be a single join point
+        if (s1.offsetAngle === s2.offsetAngle) {
+            return [s1.offset[1]];
+        }
+
+        const signedAngle = this.getSignedAngle(s1.offset, s2.offset);
+        // for inner angles, just find the offset segments intersection
+        if ((signedAngle * distance > 0) &&
+            (signedAngle * this.getSignedAngle(s1.offset, [s1.offset[0], s2.offset[1]]) > 0)) {
+            return [intersection(s1.offset[0], s1.offset[1], s2.offset[0], s2.offset[1])];
+        }
+
+        // draws a circular arc with R = offset distance, C = original meeting point
+        var points = [];
+        var center = s1.original[1];
+        // ensure angles go in the anti-clockwise direction
+        var rightOffset = distance > 0;
+        var startAngle = rightOffset ? s2.offsetAngle : s1.offsetAngle;
+        var endAngle = rightOffset ? s1.offsetAngle : s2.offsetAngle;
+        // and that the end angle is bigger than the start angle
+        if (endAngle < startAngle) {
+            endAngle += Math.PI * 2;
+        }
+        var step = Math.PI / 8;
+        for (var alpha = startAngle; alpha < endAngle; alpha += step) {
+            points.push(translatePoint(center, distance, alpha));
+        }
+        points.push(translatePoint(center, distance, endAngle));
+
+        return rightOffset ? points.reverse() : points;
+    }
+}
+
+// Modify the L.Polyline class by overwriting the projection function
+L.Polyline.include({
+    _projectLatlngs: function (latlngs, result, projectedBounds) {
+        var isFlat = latlngs.length > 0 && latlngs[0] instanceof L.LatLng;
+
+        if (isFlat) {
+            var ring = latlngs.map(L.bind(function(ll) {
+                var point = this._map.latLngToLayerPoint(ll);
+                if (projectedBounds) {
+                    projectedBounds.extend(point);
+                }
+                return point;
+            }, this));
+
+            // Offset management hack ...
+            if (this.options.offset) {
+                ring = L.PolylineOffset.offsetPoints(ring, this.options.offset);
+            }
+            // Offset management hack END ...
+
+            result.push(ring.map(function (xy) {
+                    return L.point(xy.x, xy.y);
+                }));
+        } else {
+            latlngs.forEach(L.bind(function(ll) {
+                this._projectLatlngs(ll, result, projectedBounds);
+            }, this));
+        }
+    }
+});
+
+L.Polyline.include({
+    setOffset: function(offset) {
+        this.options.offset = offset;
+        this.redraw();
+        return this;
+    }
+});
+
+return PolylineOffset;
+
+}, window));
+
+</script>
+<script>
+  // =========================================================================
+  // MAP SETUP
+  // =========================================================================
+  const map = L.map('map', {
+    preferCanvas: true,
+    scrollWheelZoom: true, wheelPxPerZoomLevel: 80, wheelDebounceTime: 30,
+    zoomSnap: 0.25, zoomDelta: 0.5, minZoom: 9, maxZoom: 19
+  }).setView([38.9072, -77.0369], 12);
 
   // OpenStreetMap's standard tiles work from a hosted page (CARTO's free tiles
   // started demanding an API key there). The dark look comes from a CSS filter.
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19
   }).addTo(map);
+  L.control.scale({ imperial: true, metric: false, position: 'bottomleft' }).addTo(map);
+
+  // Track lines sit in their own pane, under the address dots and station markers.
+  map.createPane('tracks');
+  map.getPane('tracks').style.zIndex = 380;
+  map.getPane('tracks').style.pointerEvents = 'none';
+  const trackRenderer = L.svg({ pane: 'tracks' });
+  const trackLayer = L.layerGroup().addTo(map);
 
   L.marker([38.8899, -77.0091]).addTo(map).bindPopup('<strong>U.S. Capitol</strong><br>Address zero.');
-  L.circleMarker([38.9170, -77.0320], { radius:7, color:'#8FC2CB', weight:2, fillColor:'#8FC2CB', fillOpacity:0.9 })
-    .addTo(map).bindPopup('<strong>14th &amp; U St NW</strong><br>Your target corridor.');
+
+  // Page-level zoom (ctrl + wheel, trackpad pinch) should zoom the map, not the page.
+  (function enableMapGestures(){
+    const el = map.getContainer();
+    let acc = null, timer = null;
+    el.addEventListener('wheel', e => {
+      if (!e.ctrlKey) return;               // plain wheel is handled by Leaflet
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (acc === null) acc = map.getZoom();
+      acc = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), acc - e.deltaY * 0.03));
+      map.setZoomAround(map.mouseEventToContainerPoint(e), acc, { animate: false });
+      clearTimeout(timer); timer = setTimeout(() => { acc = null; }, 200);
+    }, { passive: false, capture: true });
+    // Safari reports trackpad pinch as gesture events.
+    let startZoom = null;
+    el.addEventListener('gesturestart', e => { e.preventDefault(); startZoom = map.getZoom(); }, { passive: false });
+    el.addEventListener('gesturechange', e => {
+      e.preventDefault();
+      if (startZoom === null) return;
+      const z = startZoom + Math.log2(e.scale || 1);
+      map.setZoomAround(map.mouseEventToContainerPoint(e), Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), z)), { animate: false });
+    }, { passive: false });
+    el.addEventListener('gestureend', e => { e.preventDefault(); startZoom = null; }, { passive: false });
+  })();
+
+  function esc(s){ return String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c])); }
 
   // =========================================================================
-  // PART 1 — Address points (unchanged)
+  // PATTERN SPEC: turns "starts with 1" (or any other rule) into a server-side
+  // SQL filter plus a matching client-side test.
+  // =========================================================================
+  // <pure:spec>
+  const MODES = ['starts', 'ends', 'contains', 'exact', 'angel', 'palin'];
+  const ANGEL_SET = (() => {
+    const s = new Set([123, 1010, 1212, 1234]);
+    for (let d = 1; d <= 9; d++) for (let len = 3; len <= 5; len++) s.add(parseInt(String(d).repeat(len), 10));
+    return s;
+  })();
+  const PALIN_SET = (() => {
+    const s = new Set();
+    for (let n = 11; n <= 9999; n++){ const t = String(n); if (t === t.split('').reverse().join('')) s.add(n); }
+    return s;
+  })();
+
+  function buildSpec(mode, raw){
+    const NUM = 'CAST(ADDRESS_NUMBER AS VARCHAR(10))';
+    const fail = msg => ({ error: msg });
+    const text = String(raw || '').trim();
+
+    if (mode === 'angel' || mode === 'palin'){
+      const set = mode === 'angel' ? ANGEL_SET : PALIN_SET;
+      const list = Array.from(set).sort((a, b) => a - b);
+      return {
+        mode, query: '', headline: mode === 'angel' ? 'Angel numbers' : 'Palindromes',
+        label: mode === 'angel' ? 'that are angel numbers' : 'that read the same backwards',
+        where: `ADDRESS_NUMBER IN (${list.join(',')})`,
+        test: s => set.has(parseInt(s, 10)) && (mode === 'angel' || s.length >= 2)
+      };
+    }
+
+    if (mode === 'exact'){
+      const norm = text.replace(/\s*(?:-|\u2013|\bto\b)\s*/gi, '-');
+      const toks = norm.split(/[\s,;]+/).filter(Boolean);
+      if (!toks.length) return fail('Type at least one number, like 1234 or 1500-1599.');
+      if (toks.length > 60) return fail('That is a lot of entries. Try 60 or fewer.');
+      const singles = [], ranges = [], shownToks = [];
+      for (const t of toks){
+        let m;
+        if ((m = /^(\d{1,5})$/.exec(t))){ singles.push(parseInt(m[1], 10)); shownToks.push(String(parseInt(m[1], 10))); }
+        else if ((m = /^(\d{1,5})-(\d{1,5})$/.exec(t))){
+          let a = parseInt(m[1], 10), b = parseInt(m[2], 10); if (a > b) [a, b] = [b, a];
+          ranges.push([a, b]); shownToks.push(a + '-' + b);
+        } else return fail('Use whole numbers or ranges like 1200-1299, separated by commas.');
+      }
+      const parts = [];
+      if (singles.length) parts.push(`ADDRESS_NUMBER IN (${Array.from(new Set(singles)).join(',')})`);
+      ranges.forEach(([a, b]) => parts.push(`(ADDRESS_NUMBER>=${a} AND ADDRESS_NUMBER<=${b})`));
+      const sset = new Set(singles);
+      const shown = shownToks.join(', ');
+      return {
+        mode, query: shown, headline: `Exactly ${shown}`, label: `numbered ${shown}`,
+        where: parts.join(' OR '),
+        test: s => { const n = parseInt(s, 10); return sset.has(n) || ranges.some(([a, b]) => n >= a && n <= b); }
+      };
+    }
+
+    if (mode === 'starts' || mode === 'ends' || mode === 'contains'){
+      const toks = Array.from(new Set(text.split(/[\s,;]+/).filter(Boolean)));
+      if (!toks.length) return fail('Type at least one number.');
+      if (toks.length > 40) return fail('That is a lot of entries. Try 40 or fewer.');
+      if (!toks.every(t => /^\d{1,5}$/.test(t))) return fail('Use digits only (up to 5 per entry). Separate several entries with commas.');
+      const pat = { starts: x => `${x}%`, ends: x => `%${x}`, contains: x => `%${x}%` }[mode];
+      const test = {
+        starts: s => toks.some(x => s.startsWith(x)),
+        ends: s => toks.some(x => s.endsWith(x)),
+        contains: s => toks.some(x => s.includes(x))
+      }[mode];
+      const list = toks.join(' or ');
+      return {
+        mode, query: toks.join(', '),
+        headline: { starts: 'Starts with ', ends: 'Ends with ', contains: 'Contains ' }[mode] + list,
+        label: { starts: 'starting with ', ends: 'ending in ', contains: 'containing ' }[mode] + list,
+        where: toks.map(x => `${NUM} LIKE '${pat(x)}'`).join(' OR '),
+        test
+      };
+    }
+    return fail('Pick one of the options.');
+  }
+  // </pure:spec>
+
+  // =========================================================================
+  // PART 1: Address points (any pattern)
   // =========================================================================
   const statusEl = document.getElementById('status');
   const selectEl = document.getElementById('street-filter');
@@ -212,96 +650,165 @@
   const fallbackNote = document.getElementById('fallback-note');
 
   const ADDR_BASE = 'https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Location_WebMercator/FeatureServer/0/query';
-  const ADDR_WHERE = "STATUS='ACTIVE' AND ((ADDRESS_NUMBER>=100 AND ADDRESS_NUMBER<=199) OR (ADDRESS_NUMBER>=1000 AND ADDRESS_NUMBER<=1999))";
   const PAGE_SIZE = 2000;
+  const BASE_WHERE = "STATUS='ACTIVE' AND ADDRESS_NUMBER IS NOT NULL";
 
-  let streetLayers = {};
-  const allLayer = L.layerGroup().addTo(map);
+  let currentSpec = null;
+  let loadToken = 0;
+  let streetGroups = {};
+  const allGroup = L.featureGroup().addTo(map);
   const addressRecords = [];
 
   function streetKey(a){ return `${a.STREET_NAME || ''} ${a.STREET_TYPE || ''} ${a.QUADRANT || ''}`.trim(); }
 
-  async function fetchAddrPage(offset){
-    const params = new URLSearchParams({
-      where: ADDR_WHERE,
-      outFields: 'ADDRESS_NUMBER,STREET_NAME,STREET_TYPE,QUADRANT,LATITUDE,LONGITUDE',
+  function dotRadius(state, z){
+    const base = Math.max(1.6, Math.min(9, 2.2 + (z - 12) * 0.95));
+    return state === 'hit' ? base * 1.3 : state === 'dim' ? base * 0.75 : base;
+  }
+
+  async function arcgisQuery(params){
+    const body = new URLSearchParams(params).toString();
+    let res;
+    for (let attempt = 1; attempt <= 3; attempt++){
+      try {
+        res = body.length < 1800
+          ? await fetch(`${ADDR_BASE}?${body}`)
+          : await fetch(ADDR_BASE, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+        if (res.ok) break;
+        if (attempt === 3) throw new Error('HTTP ' + res.status);
+      } catch (e){
+        if (attempt === 3) throw e;
+      }
+      await sleep(500 * attempt);
+    }
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message || 'ArcGIS query error');
+    return data;
+  }
+
+  async function fetchAddrCount(where){
+    const d = await arcgisQuery({ where, returnCountOnly: 'true', f: 'json' });
+    return d.count || 0;
+  }
+  async function fetchAddrPage(where, offset){
+    const d = await arcgisQuery({
+      where, outFields: 'ADDRESS_NUMBER,ADDRESS_NUMBER_SUFFIX,STREET_NAME,STREET_TYPE,QUADRANT,LATITUDE,LONGITUDE',
       returnGeometry: 'false', f: 'json',
       resultRecordCount: String(PAGE_SIZE), resultOffset: String(offset), orderByFields: 'OBJECTID'
     });
-    const res = await fetch(`${ADDR_BASE}?${params.toString()}`);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    if (data.error) throw new Error(data.error.message || 'ArcGIS query error');
-    return data.features || [];
+    return d.features || [];
   }
 
-  function addAddrPoint(a){
-    if (a.LATITUDE == null || a.LONGITUDE == null) return;
+  function addAddrPoint(a, spec){
+    if (a.LATITUDE == null || a.LONGITUDE == null || a.ADDRESS_NUMBER == null) return false;
+    if (!spec.test(String(a.ADDRESS_NUMBER))) return false;   // defensive: never show a non-match
     const key = streetKey(a);
-    if (!streetLayers[key]) streetLayers[key] = L.layerGroup();
+    if (!streetGroups[key]) streetGroups[key] = L.layerGroup();
     const marker = L.circleMarker([a.LATITUDE, a.LONGITUDE], {
-      radius: 2.4, color: '#E4BE4A', weight: 0, fillColor: '#E4BE4A', fillOpacity: 0.8
+      radius: dotRadius('base', map.getZoom()), color: '#E4BE4A', weight: 0, fillColor: '#E4BE4A', fillOpacity: 0.8
     });
-    const label = `${a.ADDRESS_NUMBER} ${a.STREET_NAME || ''} ${a.STREET_TYPE || ''} ${a.QUADRANT || ''}`.trim();
-    marker.bindTooltip(label, { sticky: true, direction: 'top', opacity: 0.95 });
-    streetLayers[key].addLayer(marker);
-    allLayer.addLayer(marker);
-    addressRecords.push({ lat: a.LATITUDE, lon: a.LONGITUDE, marker, label, commute: null });
+    const suffix = a.ADDRESS_NUMBER_SUFFIX ? ' ' + a.ADDRESS_NUMBER_SUFFIX : '';
+    const label = `${a.ADDRESS_NUMBER}${suffix} ${a.STREET_NAME || ''} ${a.STREET_TYPE || ''} ${a.QUADRANT || ''}`.replace(/\s+/g, ' ').trim();
+    const rec = { lat: a.LATITUDE, lon: a.LONGITUDE, marker, label, commute: null, state: 'base', col: null };
+    marker._rec = rec;
+    streetGroups[key].addLayer(marker);
+    allGroup.addLayer(marker);
+    addressRecords.push(rec);
+    if (commuteCtx) applyCommuteToRecord(rec);
+    return true;
   }
 
   function tooltipHTML(r){
-    if (!r.commute) return r.label;
+    const name = esc(r.label);
+    if (!r.commute) return name;
     const c = r.commute;
-    if (c.mode === 'unreachable'){
-      return `<strong>${r.label}</strong><br>No route found within a reasonable distance.`;
-    }
-    if (c.mode === 'walk'){
-      return `<strong>${r.label}</strong><br>${c.time.toFixed(1)} min &mdash; walk only, no train needed`;
-    }
-    return `<strong>${r.label}</strong><br>${c.time.toFixed(1)} min via ${c.stationName}` +
+    if (c.mode === 'unreachable') return `<strong>${name}</strong><br>No route found within a reasonable distance.`;
+    if (c.mode === 'walk') return `<strong>${name}</strong><br>${c.time.toFixed(1)} min, walk only, no train needed`;
+    return `<strong>${name}</strong><br>${c.time.toFixed(1)} min via ${esc(c.stationName)}` +
       `<br>walk ${c.walkToStation.toFixed(1)} + ride ${c.rideTime.toFixed(1)} + walk ${c.destWalk.toFixed(1)}`;
   }
 
+  // One shared tooltip for every dot keeps tens of thousands of markers light.
+  const hoverTip = L.tooltip({ direction: 'top', offset: [0, -6], opacity: 0.95, className: 'commute-tooltip' });
+  allGroup.on('mouseover', e => {
+    const r = e.layer && e.layer._rec; if (!r) return;
+    hoverTip.setContent(tooltipHTML(r)).setLatLng(e.latlng);
+    map.openTooltip(hoverTip);
+  });
+  allGroup.on('mousemove', e => { if (map.hasLayer(hoverTip)) hoverTip.setLatLng(e.latlng); });
+  allGroup.on('mouseout', () => map.closeTooltip(hoverTip));
+
   function populateDropdown(){
-    const keys = Object.keys(streetLayers).sort();
+    const keys = Object.keys(streetGroups).sort();
     selectEl.innerHTML = '';
     const allOpt = document.createElement('option');
     allOpt.value = '__all__'; allOpt.textContent = `All streets (${keys.length})`;
     selectEl.appendChild(allOpt);
     keys.forEach(k => {
       const opt = document.createElement('option');
-      opt.value = k; opt.textContent = `${k} (${streetLayers[k].getLayers().length})`;
+      opt.value = k; opt.textContent = `${k} (${streetGroups[k].getLayers().length})`;
       selectEl.appendChild(opt);
     });
-    selectEl.disabled = false;
+    selectEl.disabled = keys.length === 0;
   }
 
   selectEl.addEventListener('change', () => {
-    map.removeLayer(allLayer);
-    Object.values(streetLayers).forEach(l => map.removeLayer(l));
-    if (selectEl.value === '__all__') allLayer.addTo(map);
-    else streetLayers[selectEl.value].addTo(map);
+    map.removeLayer(allGroup);
+    Object.values(streetGroups).forEach(l => map.removeLayer(l));
+    if (selectEl.value === '__all__') allGroup.addTo(map);
+    else if (streetGroups[selectEl.value]) streetGroups[selectEl.value].addTo(map);
+    bringStationsToFront();
   });
 
+  function applyDotRadii(){
+    const z = map.getZoom();
+    addressRecords.forEach(r => r.marker.setRadius(dotRadius(r.state, z)));
+  }
+
+  const tick = () => new Promise(r => setTimeout(r, 0));
+
   async function loadAddresses(){
-    statusEl.className = ''; statusEl.textContent = 'Connecting to maps2.dcgis.dc.gov…';
+    const token = ++loadToken;
+    const spec = currentSpec;
+    statusEl.className = ''; statusEl.textContent = `Counting addresses ${spec.label}...`;
     fallbackNote.style.display = 'none'; retryBtn.style.display = 'none';
-    allLayer.clearLayers(); streetLayers = {}; addressRecords.length = 0;
-    let offset = 0, total = 0;
+    map.closeTooltip(hoverTip);
+    map.removeLayer(allGroup); Object.values(streetGroups).forEach(l => map.removeLayer(l));
+    allGroup.clearLayers(); streetGroups = {}; addressRecords.length = 0;
+    allGroup.addTo(map);
+    selectEl.disabled = true;
+    const where = `${BASE_WHERE} AND (${spec.where})`;
     try {
-      while (true){
-        const feats = await fetchAddrPage(offset);
-        feats.forEach(f => addAddrPoint(f.attributes));
-        total += feats.length;
-        statusEl.textContent = `Loaded ${total} address points…`;
-        if (feats.length < PAGE_SIZE) break;
-        offset += PAGE_SIZE;
-        if (offset > 200000) break;
+      const count = await fetchAddrCount(where);
+      if (token !== loadToken) return;
+      if (count === 0){
+        populateDropdown();
+        statusEl.className = 'ready';
+        statusEl.textContent = `No active DC addresses ${spec.label}.`;
+        return;
       }
+      const pages = Math.ceil(count / PAGE_SIZE);
+      let next = 0, loaded = 0;
+      const worker = async () => {
+        while (token === loadToken){
+          const i = next++; if (i >= pages) return;
+          const feats = await fetchAddrPage(where, i * PAGE_SIZE);
+          if (token !== loadToken) return;
+          feats.forEach(f => addAddrPoint(f.attributes, spec));
+          loaded += feats.length;
+          statusEl.textContent = `Loaded ${loaded.toLocaleString()} of ${count.toLocaleString()} address points...`;
+          await tick();
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(4, pages) }, worker));
+      if (token !== loadToken) return;
       populateDropdown();
+      bringStationsToFront();
       statusEl.className = 'ready';
-      statusEl.textContent = `${total} real address points, starting with 1, across ${Object.keys(streetLayers).length} street segments`;
+      statusEl.textContent = `${addressRecords.length.toLocaleString()} real address points ${spec.label}, across ${Object.keys(streetGroups).length.toLocaleString()} streets`;
+      if (commuteCtx) summarizeCommute();
     } catch (err){
+      if (token !== loadToken) return;
       statusEl.className = 'error';
       statusEl.textContent = 'Live address pull failed: ' + err.message;
       fallbackNote.style.display = 'block';
@@ -311,10 +818,77 @@
   retryBtn.addEventListener('click', loadAddresses);
 
   // =========================================================================
-  // PART 2 — Metro network. Tries WMATA's own API directly, then WMATA via a
-  // CORS proxy (api.wmata.com doesn't reliably allow direct browser calls
-  // from third-party pages), then falls back to DC GIS + a hardcoded line
-  // sequence if WMATA is unreachable either way.
+  // PATTERN UI
+  // =========================================================================
+  const modeSel = document.getElementById('mode-select');
+  const patternInput = document.getElementById('pattern-input');
+  const patternField = document.getElementById('pattern-field');
+  const patternLabel = document.getElementById('pattern-label');
+  const patternGo = document.getElementById('pattern-go');
+  const patternHint = document.getElementById('pattern-hint');
+  const h1El = document.getElementById('page-h1');
+  const legendPattern = document.getElementById('legend-pattern');
+  const chips = Array.from(document.querySelectorAll('#chips .chip'));
+
+  const MODE_UI = {
+    starts:   { label: 'Starting digits', ph: '1', hint: 'Separate several with commas. "1, 9" shows anything starting with 1 or 9.' },
+    ends:     { label: 'Ending digits', ph: '7', hint: 'Separate several with commas. "00, 77" shows anything ending in 00 or 77.' },
+    contains: { label: 'Digits to contain', ph: '13', hint: 'Matches the digits anywhere in the number. Commas allow several.' },
+    exact:    { label: 'Numbers or ranges', ph: '1234, 1500-1599', hint: 'Exact numbers, or ranges like 1200-1299, separated by commas.' },
+    angel:    { label: '', ph: '', hint: 'Repeating digits (111, 222 ... 999, 1111 ... 9999) plus 123, 1010, 1212 and 1234.' },
+    palin:    { label: '', ph: '', hint: 'Numbers that read the same backwards, like 1221 or 757. Two to four digits.' }
+  };
+
+  function syncModeUI(){
+    const m = modeSel.value, ui = MODE_UI[m];
+    const needsInput = !(m === 'angel' || m === 'palin');
+    patternField.style.display = needsInput ? '' : 'none';
+    patternLabel.textContent = ui.label;
+    patternInput.placeholder = ui.ph;
+    patternHint.className = 'hint';
+    patternHint.textContent = ui.hint;
+  }
+
+  function updateTitles(spec){
+    h1El.textContent = spec.headline;
+    document.title = `${spec.headline} | DC address number map`;
+    legendPattern.textContent = `addresses ${spec.label}`;
+    const cs = document.getElementById('commute-status');
+    if (!commuteCtx){ cs.className = ''; cs.textContent = `Enter a destination and a time budget to color the addresses ${spec.label} by commute time.`; }
+    chips.forEach(c => c.classList.toggle('active', c.dataset.mode === spec.mode && c.dataset.q === spec.query));
+  }
+
+  function writeHash(spec){
+    try {
+      const p = new URLSearchParams({ m: spec.mode }); if (spec.query) p.set('q', spec.query);
+      history.replaceState(null, '', '#' + p.toString());
+    } catch (e) { /* hash is a convenience only */ }
+  }
+
+  function applyPattern(){
+    const spec = buildSpec(modeSel.value, patternInput.value);
+    if (spec.error){ patternHint.className = 'hint error'; patternHint.textContent = spec.error; return; }
+    syncModeUI();
+    currentSpec = spec;
+    updateTitles(spec);
+    writeHash(spec);
+    loadAddresses();
+  }
+
+  patternGo.addEventListener('click', applyPattern);
+  patternInput.addEventListener('keydown', e => { if (e.key === 'Enter') applyPattern(); });
+  modeSel.addEventListener('change', () => {
+    syncModeUI();
+    if (modeSel.value === 'angel' || modeSel.value === 'palin') applyPattern();
+    else patternInput.focus();
+  });
+  chips.forEach(c => c.addEventListener('click', () => {
+    modeSel.value = c.dataset.mode; patternInput.value = c.dataset.q; syncModeUI(); applyPattern();
+  }));
+
+  // =========================================================================
+  // PART 2: Metro network. Real track geometry from DC GIS, stations and ride
+  // times from WMATA (with a key) or DC GIS plus modeled times (without).
   // =========================================================================
   const metroStatusEl = document.getElementById('metro-status');
   const retryMetroBtn = document.getElementById('retry-metro-btn');
@@ -333,16 +907,15 @@
     debugEl.textContent += `[${t}] ${line}\n`;
   }
 
-  const LINE_COLORS = { RD:'#E51937', OR:'#F7941D', SV:'#919D9D', BL:'#0077C0', YL:'#FFD100', GR:'#00A94F',
-                         RED:'#E51937', ORANGE:'#F7941D', SILVER:'#919D9D', BLUE:'#0077C0', YELLOW:'#FFD100', GREEN:'#00A94F' };
   const TRANSFER_MINUTES = 3;
 
   let stationsByCode = {};   // key -> {name, lat, lon, lines:[...], together1?, together2?}
+  let stationList = [];      // [{code, s}] for fast nearest-station lookups
   let graph = {};            // key -> [{to, time}]
   let metroReady = false;
+  const stationLayer = L.layerGroup().addTo(map);
 
   function wmataKey(){ return (wmataKeyInput.value || '').trim(); }
-
   function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
 
   // Calls WMATA directly from the browser. The key goes only to api.wmata.com.
@@ -406,29 +979,62 @@
   }
 
   function nearestStations(lat, lon, n){
-    return Object.entries(stationsByCode)
-      .map(([code, s]) => ({ code, s, d: distMiles(lat, lon, s.lat, s.lon) }))
-      .sort((a,b) => a.d - b.d)
+    return stationList
+      .map(({ code, s }) => ({ code, s, d: distMiles(lat, lon, s.lat, s.lon) }))
+      .sort((a, b) => a.d - b.d)
       .slice(0, n);
   }
 
-  function clearMetroLayers(){
-    map.eachLayer(l => { if (l._isMetroLayer) map.removeLayer(l); });
-    stationsByCode = {}; graph = {};
+  // Cheap nearest-station lookup for tens of thousands of addresses.
+  function nearestStation(lat, lon){
+    let best = null, bd = Infinity;
+    const kx = Math.cos(lat * Math.PI / 180);
+    for (let i = 0; i < stationList.length; i++){
+      const s = stationList[i].s, dx = (s.lon - lon) * kx, dy = s.lat - lat, d = dx * dx + dy * dy;
+      if (d < bd){ bd = d; best = stationList[i]; }
+    }
+    return best;
   }
+
+  function indexStations(){
+    stationList = Object.entries(stationsByCode).map(([code, s]) => ({ code, s }));
+  }
+
+  function clearMetroLayers(){
+    stationLayer.clearLayers();
+    stationsByCode = {}; stationList = []; graph = {}; metroReady = false;
+  }
+
+  function stationRadius(z){ return Math.max(3.5, Math.min(9, 3.5 + (z - 11) * 0.9)); }
+  let stationLabelsOn = null;
+  function refreshStationStyle(){
+    const z = map.getZoom(), want = z >= 15;
+    stationLayer.eachLayer(m => m.setRadius(stationRadius(z)));
+    if (want !== stationLabelsOn){
+      stationLabelsOn = want;
+      stationLayer.eachLayer(m => {
+        m.unbindTooltip();
+        m.bindTooltip(esc(m._name), { permanent: want, direction: 'right', offset: [8, 0], className: 'station-label', opacity: 0.95 });
+      });
+    }
+  }
+  function bringStationsToFront(){ stationLayer.eachLayer(m => m.bringToFront()); }
 
   function drawStationMarkers(){
-    Object.entries(stationsByCode).forEach(([code, s]) => {
-      const m = L.circleMarker([s.lat, s.lon], { radius: 4.5, color:'#fff', weight:1.4, fillColor:'#12203A', fillOpacity:1 })
-        .addTo(map)
-        .bindPopup(`<strong>${s.name}</strong><br>${s.lines.join(', ')}`);
-      m._isMetroLayer = true;
+    Object.values(stationsByCode).forEach(s => {
+      const m = L.circleMarker([s.lat, s.lon], { radius: stationRadius(map.getZoom()), color: '#fff', weight: 1.6, fillColor: '#12203A', fillOpacity: 1 })
+        .bindPopup(`<strong>${esc(s.name)}</strong><br>${esc(s.lines.join(', '))}`);
+      m._name = s.name;
+      stationLayer.addLayer(m);
     });
+    stationLabelsOn = null;
+    refreshStationStyle();
+    bringStationsToFront();
   }
 
-  async function loadMetroFromWMATA(proxyIndex){
-    const linesData = await wmataGet('/Rail.svc/json/jLines', {}, proxyIndex);
-    const stationsData = await wmataGet('/Rail.svc/json/jStations', {}, proxyIndex);
+  async function loadMetroFromWMATA(){
+    const linesData = await wmataGet('/Rail.svc/json/jLines', {});
+    const stationsData = await wmataGet('/Rail.svc/json/jStations', {});
 
     (stationsData.Stations || []).forEach(s => {
       stationsByCode[s.Code] = {
@@ -441,7 +1047,7 @@
     let edgeCount = 0;
     for (const line of (linesData.Lines || [])){
       const path = await wmataGet('/Rail.svc/json/jPath',
-        { FromStationCode: line.StartStationCode, ToStationCode: line.EndStationCode }, proxyIndex);
+        { FromStationCode: line.StartStationCode, ToStationCode: line.EndStationCode });
       const stops = path.Path || [];
       for (let i = 0; i < stops.length - 1; i++){
         const a = stops[i].StationCode, b = stops[i+1].StationCode;
@@ -453,12 +1059,6 @@
         addEdge(a, b, minutes);
         edgeCount++;
       }
-      const latlngs = stops.filter(s => stationsByCode[s.StationCode])
-        .map(s => [stationsByCode[s.StationCode].lat, stationsByCode[s.StationCode].lon]);
-      if (latlngs.length > 1){
-        const poly = L.polyline(latlngs, { color: LINE_COLORS[line.LineCode] || '#999', weight: 3, opacity: 0.85 }).addTo(map);
-        poly._isMetroLayer = true;
-      }
     }
 
     Object.entries(stationsByCode).forEach(([code, s]) => {
@@ -467,6 +1067,7 @@
       });
     });
 
+    indexStations();
     drawStationMarkers();
     return { stationCount: Object.keys(stationsByCode).length, edgeCount };
   }
@@ -564,7 +1165,7 @@
       throw networkErr;
     }
     if (!res.ok){ debugLog(`  -> HTTP ${res.status}`); throw new Error('HTTP ' + res.status); }
-    debugLog('  -> OK, matching against hardcoded line sequence…');
+    debugLog('  -> OK, matching against hardcoded line sequence...');
     const gj = await res.json();
     const liveByNorm = {};
     (gj.features || []).forEach(f => {
@@ -608,54 +1209,228 @@
         addEdge(a, b, minutes);
         edgeCount++;
       }
-      const latlngs = seq.map(c => [stationsByCode[c].lat, stationsByCode[c].lon]);
-      if (latlngs.length > 1){
-        const poly = L.polyline(latlngs, { color: LINE_COLORS[line] || '#999', weight: 3, opacity: 0.85 }).addTo(map);
-        poly._isMetroLayer = true;
-      }
     });
 
+    indexStations();
     drawStationMarkers();
     return { stationCount: Object.keys(stationsByCode).length, edgeCount };
   }
 
+  // .........................................................................
+  // Real track geometry. DC GIS publishes one polyline per line along the
+  // actual alignment. Where lines share track (Blue/Orange/Silver, Yellow/Green)
+  // they are drawn side by side instead of on top of each other.
+  // .........................................................................
+  const TRACK_URL = 'https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Transportation_Rail_Bus_WebMercator/MapServer/58/query';
+  const LINE_ORDER = ['red', 'orange', 'silver', 'blue', 'yellow', 'green'];
+  const TRACK_COLORS = { red:'#E51937', orange:'#F7941D', silver:'#A7ADB0', blue:'#0077C0', yellow:'#FFD100', green:'#00A94F' };
+  let tracksState = 'pending';   // pending | ok | failed
+  let fallbackDrawn = false;
+
+  // <pure:tracks>
+  // lines: { name: [[lon, lat], ...] }. Returns runs: [{ line, latlngs, offset }]
+  // where offset is in pixels, relative to the run's travel direction.
+  function buildTrackRuns(lines, opts){
+    const o = Object.assign({ shareMeters: 35, maxSegMeters: 120, minRunMeters: 250, stepPx: 4.2, minAlign: 0.85 }, opts || {});
+    const M = 111320, KX = Math.cos(38.9 * Math.PI / 180);
+    const xy = ll => [(ll[0] + 77.03) * KX * M, (ll[1] - 38.9) * M];
+    const names = LINE_ORDER.filter(n => lines[n] && lines[n].length > 1);
+
+    // Yellow shares Green's track north of where DC GIS ends it; continue it to Greenbelt.
+    if (lines.yellow && lines.green && lines.yellow.length > 1){
+      const end = xy(lines.yellow[lines.yellow.length - 1]);
+      let bi = -1, bd = Infinity;
+      lines.green.forEach((p, i) => { const q = xy(p), d = Math.hypot(q[0] - end[0], q[1] - end[1]); if (d < bd){ bd = d; bi = i; } });
+      const g = lines.green, northFirst = g[0][1] > g[g.length - 1][1];   // which end of Green is Greenbelt?
+      if (bd < 120){
+        const tail = northFirst ? g.slice(0, bi).reverse() : g.slice(bi + 1);
+        if (tail.length) lines = Object.assign({}, lines, { yellow: lines.yellow.concat(tail) });
+      }
+    }
+
+    // Densify so every segment is short enough to classify on its own.
+    const dense = {};
+    names.forEach(n => {
+      const src = lines[n], out = [src[0]];
+      for (let i = 1; i < src.length; i++){
+        const a = xy(src[i-1]), b = xy(src[i]), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const parts = Math.max(1, Math.ceil(len / o.maxSegMeters));
+        for (let k = 1; k <= parts; k++) out.push([src[i-1][0] + (src[i][0] - src[i-1][0]) * k / parts, src[i-1][1] + (src[i][1] - src[i-1][1]) * k / parts]);
+      }
+      dense[n] = { pts: out, xy: out.map(xy) };
+    });
+
+    // For each segment: which other lines run along the same track, and in which direction.
+    function ptSegDist(p, a, b){
+      const vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy;
+      let t = l2 ? ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / l2 : 0; t = Math.max(0, Math.min(1, t));
+      return Math.hypot(p[0] - (a[0] + t * vx), p[1] - (a[1] + t * vy));
+    }
+    const segInfo = {};
+    names.forEach(n => {
+      const P = dense[n].xy, info = [];
+      for (let i = 0; i < P.length - 1; i++){
+        const a = P[i], b = P[i+1], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const dir = [b[0] - a[0], b[1] - a[1]], dl = Math.hypot(dir[0], dir[1]) || 1;
+        const shared = {};   // other line -> sign of direction relative to this segment
+        names.forEach(m => {
+          if (m === n) return;
+          const Q = dense[m].xy; let best = Infinity, bestSign = 1;
+          for (let j = 0; j < Q.length - 1; j++){
+            const c = Q[j], d = Q[j+1];
+            if (Math.min(c[0], d[0]) - o.shareMeters > mid[0] || Math.max(c[0], d[0]) + o.shareMeters < mid[0] ||
+                Math.min(c[1], d[1]) - o.shareMeters > mid[1] || Math.max(c[1], d[1]) + o.shareMeters < mid[1]) continue;
+            const dist = ptSegDist(mid, c, d); if (dist > o.shareMeters || dist >= best) continue;
+            const v = [d[0] - c[0], d[1] - c[1]], vl = Math.hypot(v[0], v[1]) || 1;
+            const cos = (dir[0] * v[0] + dir[1] * v[1]) / (dl * vl);
+            if (Math.abs(cos) < o.minAlign) continue;
+            best = dist; bestSign = cos >= 0 ? 1 : -1;
+          }
+          if (best < Infinity) shared[m] = bestSign;
+        });
+        info.push({ len: dl, shared });
+      }
+      segInfo[n] = info;
+    });
+
+    // Classify each segment by its sharing group, then merge tiny runs into their neighbors.
+    const runs = [];
+    names.forEach(n => {
+      const segs = segInfo[n].map(s => {
+        const members = LINE_ORDER.filter(m => m === n || s.shared[m] !== undefined);
+        const ref = members[0];
+        const flip = ref === n ? false : s.shared[ref] < 0;
+        return { len: s.len, sig: members.join('|'), flip, members };
+      });
+      let groups = [];
+      segs.forEach((s, i) => {
+        const g = groups[groups.length - 1];
+        if (g && g.sig === s.sig && g.flip === s.flip){ g.end = i; g.len += s.len; }
+        else groups.push({ sig: s.sig, flip: s.flip, members: s.members, start: i, end: i, len: s.len });
+      });
+      for (let pass = 0; pass < 3; pass++){
+        const merged = [];
+        groups.forEach((g, i) => {
+          const prev = merged[merged.length - 1];
+          if (g.len < o.minRunMeters && prev){ prev.end = g.end; prev.len += g.len; }
+          else merged.push(Object.assign({}, g));
+        });
+        if (merged.length > 1 && merged[0].len < o.minRunMeters){
+          merged[1].start = merged[0].start; merged[1].len += merged[0].len; merged.shift();
+        }
+        const joined = [];
+        merged.forEach(g => {
+          const prev = joined[joined.length - 1];
+          if (prev && prev.sig === g.sig && prev.flip === g.flip){ prev.end = g.end; prev.len += g.len; } else joined.push(g);
+        });
+        groups = joined;
+      }
+      groups.forEach(g => {
+        let pts = dense[n].pts.slice(g.start, g.end + 2).map(p => [p[1], p[0]]);
+        if (g.flip) pts = pts.reverse();
+        const idx = g.members.indexOf(n);
+        runs.push({ line: n, latlngs: pts, offset: (idx - (g.members.length - 1) / 2) * o.stepPx, members: g.members.length });
+      });
+    });
+    return runs;
+  }
+  // </pure:tracks>
+
+  function drawTrackRuns(runs){
+    trackLayer.clearLayers();
+    const common = { pane: 'tracks', renderer: trackRenderer, interactive: false, lineCap: 'butt', lineJoin: 'round' };
+    runs.forEach(r => trackLayer.addLayer(L.polyline(r.latlngs, Object.assign({ color: '#0B1424', weight: 6.5, opacity: 0.85, offset: r.offset }, common))));
+    runs.forEach(r => trackLayer.addLayer(L.polyline(r.latlngs, Object.assign({ color: TRACK_COLORS[r.line], weight: 3.6, opacity: 1, offset: r.offset }, common))));
+  }
+
+  async function loadTracks(){
+    tracksState = 'pending';
+    try {
+      const params = new URLSearchParams({ where: '1=1', outFields: 'NAME', returnGeometry: 'true', f: 'geojson', outSR: '4326', maxAllowableOffset: '0.00001' });
+      debugLog('GET DC GIS Metro Lines (Regional), real track geometry');
+      const res = await fetch(`${TRACK_URL}?${params.toString()}`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const gj = await res.json();
+      const lines = {};
+      (gj.features || []).forEach(f => {
+        const name = String((f.properties && f.properties.NAME) || '').toLowerCase().trim();
+        const g = f.geometry; if (!g || !LINE_ORDER.includes(name)) return;
+        const coords = g.type === 'MultiLineString' ? [].concat.apply([], g.coordinates) : g.coordinates;
+        lines[name] = (lines[name] || []).concat(coords);
+      });
+      const found = Object.keys(lines);
+      if (found.length < 4) throw new Error(`only ${found.length} lines came back`);
+      const runs = buildTrackRuns(lines);
+      drawTrackRuns(runs);
+      tracksState = 'ok';
+      debugLog(`  -> OK, ${found.length} lines drawn as ${runs.length} track runs (shared track is offset side by side)`);
+    } catch (e){
+      tracksState = 'failed';
+      debugLog(`  -> track geometry failed: ${e.message}. Falling back to straight lines between stations.`);
+      maybeDrawFallbackLines();
+    }
+  }
+
+  // Last resort if the track layer is unreachable: straight lines between stations.
+  function maybeDrawFallbackLines(){
+    if (tracksState !== 'failed' || fallbackDrawn || !stationList.length) return;
+    fallbackDrawn = true;
+    const byNorm = {}; stationList.forEach(({ s }) => { byNorm[norm(s.name)] = s; });
+    Object.entries(TOPOLOGY).forEach(([line, stops]) => {
+      const pts = [];
+      stops.forEach(stop => {
+        const { names } = stopEntries(stop); let hit = null;
+        for (const nm of names){
+          const t = norm(nm);
+          hit = byNorm[t] || (Object.entries(byNorm).find(([k]) => k.startsWith(t) || t.startsWith(k)) || [])[1];
+          if (hit) break;
+        }
+        if (hit) pts.push([hit.lat, hit.lon]);
+      });
+      if (pts.length > 1) trackLayer.addLayer(L.polyline(pts, { color: TRACK_COLORS[line.toLowerCase()], weight: 3, opacity: 0.85, pane: 'tracks', renderer: trackRenderer, interactive: false }));
+    });
+  }
+
   async function loadMetro(){
-    metroStatusEl.className = ''; metroStatusEl.textContent = 'Loading Metro network from WMATA…';
+    metroStatusEl.className = ''; metroStatusEl.textContent = 'Loading Metro network...';
     retryMetroBtn.style.display = 'none';
     debugEl.textContent = '';
     clearMetroLayers();
+    if (tracksState !== 'ok') loadTracks();
 
     if (wmataKey()){
-      debugLog('--- attempt 1: direct WMATA call with your key ---');
+      debugLog('Attempt 1: direct WMATA call with your key');
       try {
         const r = await loadMetroFromWMATA();
         metroReady = true;
         metroStatusEl.className = 'ready';
         const chk1 = verifyCompleteness();
-        metroStatusEl.textContent = `Metro: ${r.stationCount} stations, ${r.edgeCount} ride segments, straight from WMATA — ${chk1.total - chk1.missing.length}/${chk1.total} official stations verified${chk1.missing.length ? ' (missing: ' + chk1.missing.join(', ') + ')' : ''}`;
+        metroStatusEl.textContent = `Metro: ${r.stationCount} stations, ${r.edgeCount} ride segments, straight from WMATA. ${chk1.total - chk1.missing.length}/${chk1.total} official stations verified${chk1.missing.length ? ' (missing: ' + chk1.missing.join(', ') + ')' : ''}`;
         debugLog('SUCCESS via direct WMATA call.');
+        maybeDrawFallbackLines();
         return;
       } catch (e1){
         debugLog(`WMATA call failed: ${e1.message}. Check that the key is correct and subscribed to the Default Tier product.`);
         clearMetroLayers();
-        metroStatusEl.textContent = 'WMATA call failed, falling back to DC GIS + modeled line data…';
+        metroStatusEl.textContent = 'WMATA call failed, falling back to DC GIS plus modeled line data...';
       }
     } else {
       debugLog('No WMATA key entered. Using DC GIS station locations with modeled ride times. Paste a free key from developer.wmata.com for real inter-station times.');
     }
 
-    debugLog('--- DC GIS fallback ---');
+    debugLog('DC GIS fallback');
     try {
       const r = await loadMetroFromDCGIS();
       metroReady = true;
       metroStatusEl.className = 'ready';
       const chk3 = verifyCompleteness();
-      metroStatusEl.textContent = `Metro: ${r.stationCount} stations, ${r.edgeCount} ride segments (DC GIS fallback) — ${chk3.total - chk3.missing.length}/${chk3.total} official stations verified${chk3.missing.length ? ' (missing: ' + chk3.missing.join(', ') + ')' : ''}`;
+      metroStatusEl.textContent = `Metro: ${r.stationCount} stations, ${r.edgeCount} ride segments (DC GIS, modeled ride times). ${chk3.total - chk3.missing.length}/${chk3.total} official stations verified${chk3.missing.length ? ' (missing: ' + chk3.missing.join(', ') + ')' : ''}`;
       debugLog(`SUCCESS via DC GIS fallback.`);
+      maybeDrawFallbackLines();
     } catch (e3){
       debugLog(`DC GIS fallback also failed: ${e3.message}`);
       metroStatusEl.className = 'error';
-      metroStatusEl.textContent = 'Metro overlay failed on every source — open the log below and share it with Claude.';
+      metroStatusEl.textContent = 'Metro overlay failed on every source. Open the log below and share it with Claude.';
       fallbackNote.style.display = 'block';
       retryMetroBtn.style.display = 'inline-block';
       document.getElementById('metro-debug-wrap').open = true;
@@ -667,8 +1442,10 @@
     loadMetro();
   });
 
+  map.on('zoomend', () => { applyDotRadii(); refreshStationStyle(); });
+
   // =========================================================================
-  // PART 3 — Commute filter: real routed walk for the destination, real ride
+  // PART 3: Commute filter. Real routed walk for the destination, real ride
   // times from WMATA for the transit leg, estimated walk for bulk candidates.
   // =========================================================================
   const destInput = document.getElementById('dest-input');
@@ -676,8 +1453,11 @@
   const computeBtn = document.getElementById('compute-btn');
   const clearBtn = document.getElementById('clear-btn');
   const commuteStatus = document.getElementById('commute-status');
+  const destLayer = L.layerGroup().addTo(map);
 
-  const WALK_MPH = 3.0, WALK_CIRCUITY = 1.3;
+  const WALK_MPH = 3.0, WALK_CIRCUITY = 1.3, WALK_ONLY_CUTOFF = 15, GREEN_ZONE = 5;
+  let commuteCtx = null;   // set once a destination has been computed
+
   function estimatedWalkMinutes(lat1, lon1, lat2, lon2){
     return (distMiles(lat1, lon1, lat2, lon2) * WALK_CIRCUITY) / WALK_MPH * 60;
   }
@@ -691,108 +1471,135 @@
     return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
   }
 
-  // Real routed walking time in minutes via the public OSRM foot profile. Returns
-  // null (rather than throwing) so callers can fall back to the estimate.
-  async function routedWalkMinutes(lat1, lon1, lat2, lon2){
+  // Real routed walking path via the public OSRM foot profile. Returns
+  // { minutes, coords } or null so callers can fall back to the estimate.
+  async function routedWalk(lat1, lon1, lat2, lon2){
     try {
-      const url = `https://routing.openstreetmap.de/routed-foot/route/v1/foot/${lon1},${lat1};${lon2},${lat2}?overview=false`;
+      const url = `https://routing.openstreetmap.de/routed-foot/route/v1/foot/${lon1},${lat1};${lon2},${lat2}?overview=full&geometries=geojson`;
       const res = await fetch(url);
       if (!res.ok) return null;
       const data = await res.json();
       if (data.code !== 'Ok' || !data.routes || !data.routes.length) return null;
-      return data.routes[0].duration / 60;
+      const r = data.routes[0];
+      return { minutes: r.duration / 60, coords: (r.geometry && r.geometry.coordinates || []).map(c => [c[1], c[0]]) };
     } catch (e){ return null; }
   }
 
+  // Green (fast) -> amber -> red (right at budget).
+  function commuteColor(t, budget){
+    if (budget <= GREEN_ZONE){
+      const frac = Math.max(0, Math.min(1, t / budget));
+      return `hsl(${(135 - 135 * frac).toFixed(0)}, 72%, 54%)`;
+    }
+    if (t <= GREEN_ZONE) return 'hsl(135, 72%, 54%)';
+    const frac = Math.max(0, Math.min(1, (t - GREEN_ZONE) / (budget - GREEN_ZONE)));
+    return `hsl(${(135 - 135 * frac).toFixed(0)}, 72%, 54%)`;
+  }
+
+  function setRecordState(r, state, col){
+    r.state = state; r.col = col || null;
+    const z = map.getZoom();
+    if (state === 'hit') r.marker.setStyle({ radius: dotRadius('hit', z), color: col, fillColor: col, fillOpacity: 0.92 });
+    else if (state === 'dim') r.marker.setStyle({ radius: dotRadius('dim', z), color: '#3A4658', fillColor: '#3A4658', fillOpacity: 0.22 });
+    else r.marker.setStyle({ radius: dotRadius('base', z), color: '#E4BE4A', fillColor: '#E4BE4A', fillOpacity: 0.8 });
+  }
+
   function resetMarkerStyles(){
-    addressRecords.forEach(r => {
-      r.marker.setStyle({ radius:2.4, color:'#E4BE4A', fillColor:'#E4BE4A', fillOpacity:0.8 });
-      r.commute = null;
-      if (r.marker.getTooltip()) r.marker.unbindTooltip();
-      r.marker.bindTooltip(r.label, { sticky: true, direction: 'top', opacity: 0.95 });
-    });
+    addressRecords.forEach(r => { r.commute = null; setRecordState(r, 'base'); });
+  }
+
+  function applyCommuteToRecord(r){
+    const c = commuteCtx; if (!c) return;
+    const near = nearestStation(r.lat, r.lon);
+    let transitTotal = Infinity, walkToStation = 0, rideTime = 0;
+    if (near && c.timeFromDest[near.code] !== undefined && c.timeFromDest[near.code] < Infinity){
+      walkToStation = estimatedWalkMinutes(r.lat, r.lon, near.s.lat, near.s.lon);
+      rideTime = c.timeFromDest[near.code];
+      transitTotal = walkToStation + rideTime + c.destStationWalk;
+    }
+    const directWalk = estimatedWalkMinutes(r.lat, r.lon, c.dest.lat, c.dest.lon);
+    const useWalking = directWalk <= WALK_ONLY_CUTOFF && directWalk <= transitTotal;
+    const total = useWalking ? directWalk : transitTotal;
+
+    r.commute = useWalking
+      ? { mode: 'walk', time: total }
+      : (transitTotal < Infinity
+          ? { mode: 'transit', time: total, walkToStation, rideTime, destWalk: c.destStationWalk, stationName: near.s.name }
+          : { mode: 'unreachable', time: Infinity });
+
+    if (total <= c.budget) setRecordState(r, 'hit', commuteColor(total, c.budget));
+    else setRecordState(r, 'dim');
+  }
+
+  function summarizeCommute(){
+    const c = commuteCtx; if (!c) return;
+    const pass = addressRecords.reduce((n, r) => n + (r.state === 'hit' ? 1 : 0), 0);
+    commuteStatus.className = 'ready';
+    commuteStatus.textContent =
+      `${pass.toLocaleString()} of ${addressRecords.length.toLocaleString()} addresses ${currentSpec.label} are within ${c.budget} min of ${c.query}\n` +
+      `via ${c.stationName} (${c.usedRealWalk ? 'real routed' : 'estimated'} walk of ${c.destStationWalk.toFixed(1)} min on that end).`;
+  }
+
+  function showDestination(c, dest, station, route){
+    destLayer.clearLayers();
+    if (route && route.length > 1){
+      destLayer.addLayer(L.polyline(route, { color: '#0B1424', weight: 7, opacity: 0.8, interactive: false }));
+      destLayer.addLayer(L.polyline(route, { color: '#63E0BF', weight: 3.4, opacity: 1, dashArray: '1 7', lineCap: 'round', interactive: false }));
+    } else {
+      destLayer.addLayer(L.polyline([[dest.lat, dest.lon], [station.lat, station.lon]], { color: '#63E0BF', weight: 3, dashArray: '2 7', interactive: false }));
+    }
+    // Point each label away from the other pin so neither covers its marker.
+    const dx = (station.lon - dest.lon) * Math.cos(dest.lat * Math.PI / 180), dy = station.lat - dest.lat;
+    let destDir, stDir, destOff, stOff;
+    if (Math.abs(dx) >= Math.abs(dy)){
+      destDir = dx > 0 ? 'left' : 'right'; stDir = dx > 0 ? 'right' : 'left';
+      destOff = [dx > 0 ? -20 : 20, 0]; stOff = [dx > 0 ? 20 : -20, 0];
+    } else {
+      destDir = dy > 0 ? 'bottom' : 'top'; stDir = dy > 0 ? 'top' : 'bottom';
+      destOff = [0, dy > 0 ? 20 : -20]; stOff = [0, dy > 0 ? -20 : 20];
+    }
+    const stIcon = L.divIcon({ className: '', html: '<div class="pin station"><span class="pulse"></span><span class="core"></span></div>', iconSize: [34, 34], iconAnchor: [17, 17] });
+    destLayer.addLayer(L.marker([station.lat, station.lon], { icon: stIcon, zIndexOffset: 900, keyboard: false })
+      .bindTooltip(`Nearest station: <strong>${esc(station.name)}</strong><br>${c.destStationWalk.toFixed(1)} min walk to your destination`, { permanent: true, direction: stDir, offset: stOff, className: 'pin-label' }));
+    const dIcon = L.divIcon({ className: '', html: '<div class="pin"><span class="pulse"></span><span class="core"></span></div>', iconSize: [34, 34], iconAnchor: [17, 17] });
+    destLayer.addLayer(L.marker([dest.lat, dest.lon], { icon: dIcon, zIndexOffset: 1000, keyboard: false })
+      .bindTooltip(`Destination: <strong>${esc(c.query)}</strong>`, { permanent: true, direction: destDir, offset: destOff, className: 'pin-label' }));
+    map.fitBounds(L.latLngBounds([[dest.lat, dest.lon], [station.lat, station.lon]]).pad(0.9), { maxZoom: 16, animate: true });
   }
 
   computeBtn.addEventListener('click', async () => {
     if (!metroReady){ commuteStatus.className='error'; commuteStatus.textContent='Metro data is still loading, try again in a moment.'; return; }
-    if (!addressRecords.length){ commuteStatus.className='error'; commuteStatus.textContent='Address points are still loading, try again in a moment.'; return; }
+    if (!addressRecords.length){ commuteStatus.className='error'; commuteStatus.textContent='Address points are still loading (or none match the pattern), try again in a moment.'; return; }
     const destQuery = destInput.value.trim();
     if (!destQuery){ commuteStatus.className='error'; commuteStatus.textContent='Enter a destination address first.'; return; }
     const budget = parseFloat(budgetInput.value) || 20;
 
-    commuteStatus.className = ''; commuteStatus.textContent = 'Finding that address…';
+    commuteStatus.className = ''; commuteStatus.textContent = 'Finding that address...';
     try {
       const q = /washington|dc|district of columbia/i.test(destQuery) ? destQuery : `${destQuery}, Washington, DC`;
       const dest = await geocode(q);
 
-      commuteStatus.textContent = 'Checking real walking routes to the 3 nearest stations…';
+      commuteStatus.textContent = 'Checking real walking routes to the 3 nearest stations...';
       const candidates = nearestStations(dest.lat, dest.lon, 3);
-      let destStationCode = candidates[0].code;
-      let destStationWalk = estimatedWalkMinutes(dest.lat, dest.lon, candidates[0].s.lat, candidates[0].s.lon);
-      let usedRealWalk = false;
+      let best = { idx: 0, minutes: estimatedWalkMinutes(dest.lat, dest.lon, candidates[0].s.lat, candidates[0].s.lon), coords: null, real: false };
 
-      const routedTimes = await Promise.all(candidates.map(c => routedWalkMinutes(dest.lat, dest.lon, c.s.lat, c.s.lon)));
-      if (routedTimes.some(t => t !== null)){
-        let bestIdx = -1, bestTime = Infinity;
-        routedTimes.forEach((t, i) => { if (t !== null && t < bestTime){ bestTime = t; bestIdx = i; } });
-        if (bestIdx >= 0){ destStationCode = candidates[bestIdx].code; destStationWalk = bestTime; usedRealWalk = true; }
-      }
+      const routed = await Promise.all(candidates.map(c => routedWalk(dest.lat, dest.lon, c.s.lat, c.s.lon)));
+      let bestTime = Infinity;
+      routed.forEach((r, i) => { if (r && r.minutes < bestTime){ bestTime = r.minutes; best = { idx: i, minutes: r.minutes, coords: r.coords, real: true }; } });
+      const destStationCode = candidates[best.idx].code;
       const destStation = stationsByCode[destStationCode];
 
-      commuteStatus.textContent = `Nearest station: ${destStation.name} (${usedRealWalk ? 'real routed walk' : 'estimated walk'}: ${destStationWalk.toFixed(1)} min). Computing reachable addresses…`;
+      commuteStatus.textContent = `Nearest station: ${destStation.name} (${best.real ? 'real routed walk' : 'estimated walk'}: ${best.minutes.toFixed(1)} min). Computing reachable addresses...`;
+      await tick();
 
-      const timeFromDest = dijkstra(destStationCode);
-
-      // Green (fast) -> amber -> red (right at budget). Anything over budget
-      // stays a dim, uncolored gray so the gradient reads cleanly.
-      function commuteColor(t, budget){
-        const GREEN_ZONE = 5; // minutes; anything this fast or faster is just green
-        if (budget <= GREEN_ZONE){
-          const frac = Math.max(0, Math.min(1, t / budget));
-          return `hsl(${(135 - 135 * frac).toFixed(0)}, 72%, 54%)`;
-        }
-        if (t <= GREEN_ZONE) return 'hsl(135, 72%, 54%)';
-        const frac = Math.max(0, Math.min(1, (t - GREEN_ZONE) / (budget - GREEN_ZONE)));
-        const hue = 135 - 135 * frac;
-        return `hsl(${hue.toFixed(0)}, 72%, 54%)`;
-      }
-
-      let pass = 0;
-      addressRecords.forEach(r => {
-        const near = nearestStations(r.lat, r.lon, 1)[0];
-        let transitTotal = Infinity, walkToStation = 0, rideTime = 0;
-        if (near && timeFromDest[near.code] !== undefined && timeFromDest[near.code] < Infinity){
-          walkToStation = estimatedWalkMinutes(r.lat, r.lon, near.s.lat, near.s.lon);
-          rideTime = timeFromDest[near.code];
-          transitTotal = walkToStation + rideTime + destStationWalk;
-        }
-        const directWalk = estimatedWalkMinutes(r.lat, r.lon, dest.lat, dest.lon);
-        const WALK_ONLY_CUTOFF = 15; // only offer "just walk" as an option under this
-        const useWalking = directWalk <= WALK_ONLY_CUTOFF && directWalk <= transitTotal;
-        const total = useWalking ? directWalk : transitTotal;
-
-        r.commute = useWalking
-          ? { mode: 'walk', time: total }
-          : (transitTotal < Infinity
-              ? { mode: 'transit', time: total, walkToStation, rideTime, destWalk: destStationWalk, stationName: near.s.name }
-              : { mode: 'unreachable', time: Infinity });
-
-        if (r.marker.getTooltip()) r.marker.unbindTooltip();
-        r.marker.bindTooltip(tooltipHTML(r), { direction: 'top', offset: [0, -4], sticky: true, className: 'commute-tooltip' });
-
-        if (total <= budget){
-          pass++;
-          const col = commuteColor(total, budget);
-          r.marker.setStyle({ radius:3.2, color: col, fillColor: col, fillOpacity: 0.92 });
-        } else {
-          r.marker.setStyle({ radius:2, color:'#3A4658', fillColor:'#3A4658', fillOpacity:0.22 });
-        }
-      });
-
-      commuteStatus.className = 'ready';
-      commuteStatus.textContent =
-        `${pass} of ${addressRecords.length} 1-addresses are within ${budget} min of ${destQuery}\n` +
-        `via ${destStation.name} (${usedRealWalk ? 'real routed' : 'estimated'} walk of ${destStationWalk.toFixed(1)} min on that end).`;
+      commuteCtx = {
+        dest, budget, query: destQuery, stationName: destStation.name,
+        timeFromDest: dijkstra(destStationCode), destStationWalk: best.minutes, usedRealWalk: best.real
+      };
+      addressRecords.forEach(applyCommuteToRecord);
+      showDestination(commuteCtx, dest, destStation, best.coords);
+      bringStationsToFront();
+      summarizeCommute();
     } catch (err){
       commuteStatus.className = 'error';
       commuteStatus.textContent = 'Could not compute that: ' + err.message + '. Try adding NW/NE/SW/SE or a ZIP code.';
@@ -800,13 +1607,43 @@
   });
 
   clearBtn.addEventListener('click', () => {
+    commuteCtx = null;
+    destLayer.clearLayers();
     resetMarkerStyles();
     commuteStatus.className = '';
-    commuteStatus.textContent = 'Enter a destination and a time budget to highlight which 1-addresses qualify.';
+    commuteStatus.textContent = `Enter a destination and a time budget to color the addresses ${currentSpec.label} by commute time.`;
   });
 
-  loadAddresses();
-  loadMetro();
+  // =========================================================================
+  // START
+  // =========================================================================
+  function patternFromHash(){
+    try {
+      const p = new URLSearchParams(location.hash.slice(1));
+      if (MODES.includes(p.get('m'))) return { mode: p.get('m'), q: p.get('q') || '' };
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
+  // Opening or pasting a shared link (#m=ends&q=7) restores that pattern.
+  window.addEventListener('hashchange', () => {
+    const h = patternFromHash(); if (!h) return;
+    const spec = buildSpec(h.mode, h.q);
+    if (spec.error || (currentSpec && spec.mode === currentSpec.mode && spec.query === currentSpec.query)) return;
+    modeSel.value = h.mode; patternInput.value = h.q; applyPattern();
+  });
+
+  (function init(){
+    const h = patternFromHash() || { mode: 'starts', q: '1' };
+    modeSel.value = h.mode; patternInput.value = h.q;
+    syncModeUI();
+    let spec = buildSpec(h.mode, h.q);
+    if (spec.error){ modeSel.value = 'starts'; patternInput.value = '1'; syncModeUI(); spec = buildSpec('starts', '1'); }
+    currentSpec = spec;
+    updateTitles(spec);
+    loadAddresses();
+    loadMetro();
+  })();
 </script>
 </body>
 </html>
