@@ -98,6 +98,8 @@
     box-shadow:0 2px 8px rgba(0,0,0,0.4);
   }
   .leaflet-tooltip-top:before{ border-top-color:var(--brass); }
+  .leaflet-tile-pane{ filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(0.92) saturate(0.55); }
+  .leaflet-container a{ color:#8FC2CB; }
   .commute-tooltip strong, .leaflet-tooltip strong{ color:var(--brass-bright); font-family:var(--font-body); }
   .retry-btn{ background:rgba(201,162,39,0.15); border:1px solid var(--brass); color:var(--brass-bright); font-family:var(--font-mono); font-size:12px; padding:6px 12px; border-radius:3px; cursor:pointer; }
 </style>
@@ -139,7 +141,7 @@
     <details class="advanced">
       <summary>Using your own WMATA API key</summary>
       <div class="field" style="margin-top:8px;">
-        <label for="wmata-key-input">WMATA API key (optional — a shared public demo key is used otherwise)</label>
+        <label for="wmata-key-input">WMATA API key (optional, stays in this browser only; without it ride times are modeled)</label>
         <input type="text" id="wmata-key-input" placeholder="paste a free key from developer.wmata.com">
       </div>
     </details>
@@ -175,12 +177,12 @@
   </div>
 
   <div class="note" id="fallback-note" style="display:none;">
-    <p>A live pull didn't go through from inside this chat window, most likely because the sandboxed preview here blocks outside network calls. The page itself is a normal webpage querying public APIs directly, so downloading it and opening the file in a regular browser tab should work.</p>
+    <p>A live data pull didn't go through. Check your connection and use the retry buttons above. The page queries public APIs directly from your browser.</p>
   </div>
 
   <div class="note">
-    <p>What's real here: the Metro lines, stations, and inter-station ride times come straight from WMATA's own published rail data (the same feed behind their trip planner). Your destination's walk to its nearest station is a real routed walking path, checked against the three closest stations, not a straight line. The one modeled piece is the walk from each of the thousands of candidate addresses to its own nearest station: querying a real router for every single one wasn't practical, so those legs use distance with a detour allowance at an average walking pace. None of this reads live schedules or delays, so treat it as a strong planning estimate, not a minute-by-minute trip plan.</p>
-    <p class="muted">Sources: DC GIS Master Address Repository (Address Points, maps2.dcgis.dc.gov) &middot; WMATA Rail API (api.wmata.com, using WMATA's public demo key by default) &middot; OpenStreetMap Nominatim for geocoding &middot; FOSSGIS/OSRM (routing.openstreetmap.de) for routed walking.</p>
+    <p>What's real here: with a WMATA key entered, the Metro lines, stations, and inter-station ride times come straight from WMATA's own published rail data. Without one, station locations still come from DC GIS (all 98 verified) but ride times are modeled from distance. Your destination's walk to its nearest station is a real routed walking path, checked against the three closest stations, not a straight line. The one modeled piece is the walk from each of the thousands of candidate addresses to its own nearest station: querying a real router for every single one wasn't practical, so those legs use distance with a detour allowance at an average walking pace. None of this reads live schedules or delays, so treat it as a strong planning estimate, not a minute-by-minute trip plan.</p>
+    <p class="muted">Sources: DC GIS Master Address Repository (Address Points, maps2.dcgis.dc.gov) &middot; WMATA Rail API (api.wmata.com, with your own free key) &middot; OpenStreetMap Nominatim for geocoding &middot; FOSSGIS/OSRM (routing.openstreetmap.de) for routed walking.</p>
   </div>
 
   <footer>Data: DC GIS Open Data &middot; WMATA Developer API &middot; OpenStreetMap Nominatim &amp; OSRM &middot; <a href="https://developer.wmata.com/" target="_blank" rel="noopener">developer.wmata.com</a></footer>
@@ -191,8 +193,10 @@
 <script>
   const map = L.map('map', { scrollWheelZoom:false, preferCanvas:true }).setView([38.9072, -77.0369], 12);
 
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 19
+  // OpenStreetMap's standard tiles work from a hosted page (CARTO's free tiles
+  // started demanding an API key there). The dark look comes from a CSS filter.
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19
   }).addTo(map);
 
   L.marker([38.8899, -77.0091]).addTo(map).bindPopup('<strong>U.S. Capitol</strong><br>Address zero.');
@@ -315,11 +319,13 @@
   const metroStatusEl = document.getElementById('metro-status');
   const retryMetroBtn = document.getElementById('retry-metro-btn');
   const wmataKeyInput = document.getElementById('wmata-key-input');
-  const DEMO_WMATA_KEY = 'e13626d03d8e4c03ac07f95541b3091b'; // WMATA's own published public demo key
-  const CORS_PROXIES = [
-    url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
-    url => `https://corsproxy.io/?url=${encodeURIComponent(url)}`
-  ];
+  const KEY_STORAGE = 'swo_wmata_key';
+
+  // Remember the key in this browser only, so it only has to be pasted once.
+  try {
+    const saved = localStorage.getItem(KEY_STORAGE);
+    if (saved) wmataKeyInput.value = saved;
+  } catch (e) { /* storage unavailable, the page still works */ }
 
   const debugEl = document.getElementById('metro-debug');
   function debugLog(line){
@@ -335,18 +341,18 @@
   let graph = {};            // key -> [{to, time}]
   let metroReady = false;
 
-  function wmataKey(){ return (wmataKeyInput.value || '').trim() || DEMO_WMATA_KEY; }
+  function wmataKey(){ return (wmataKeyInput.value || '').trim(); }
 
   function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
 
-  async function wmataGet(path, params, proxyIndex){
+  // Calls WMATA directly from the browser. The key goes only to api.wmata.com.
+  async function wmataGet(path, params){
     const p = new URLSearchParams({ ...params, api_key: wmataKey() });
-    const target = `https://api.wmata.com${path}?${p.toString()}`;
-    const url = (proxyIndex == null) ? target : CORS_PROXIES[proxyIndex](target);
+    const url = `https://api.wmata.com${path}?${p.toString()}`;
 
     for (let attempt = 1; attempt <= 4; attempt++){
-      debugLog(`GET ${path} ${proxyIndex == null ? '(direct)' : '(proxy ' + (proxyIndex+1) + ')'}${attempt > 1 ? ` [retry ${attempt-1}]` : ''}`);
-      if (proxyIndex == null) await sleep(350); // pace direct calls so WMATA's rate limit doesn't trip
+      debugLog(`GET ${path}${attempt > 1 ? ` [retry ${attempt-1}]` : ''}`);
+      await sleep(350); // pace calls so WMATA's rate limit doesn't trip
       let res;
       try {
         res = await fetch(url);
@@ -619,35 +625,26 @@
     debugEl.textContent = '';
     clearMetroLayers();
 
-    debugLog('--- attempt 1: direct WMATA call ---');
-    try {
-      const r = await loadMetroFromWMATA(null);
-      metroReady = true;
-      metroStatusEl.className = 'ready';
-      const chk1 = verifyCompleteness();
-      metroStatusEl.textContent = `Metro: ${r.stationCount} stations, ${r.edgeCount} ride segments, straight from WMATA — ${chk1.total - chk1.missing.length}/${chk1.total} official stations verified${chk1.missing.length ? ' (missing: ' + chk1.missing.join(', ') + ')' : ''}`;
-      debugLog('SUCCESS via direct WMATA call.');
-      return;
-    } catch (e1){ debugLog(`attempt 1 failed: ${e1.message}`); }
-
-    for (let i = 0; i < CORS_PROXIES.length; i++){
-      clearMetroLayers();
-      metroStatusEl.textContent = `Direct WMATA call blocked here, retrying through proxy ${i+1} of ${CORS_PROXIES.length}…`;
-      debugLog(`--- attempt ${i+2}: WMATA via proxy ${i+1} ---`);
+    if (wmataKey()){
+      debugLog('--- attempt 1: direct WMATA call with your key ---');
       try {
-        const r = await loadMetroFromWMATA(i);
+        const r = await loadMetroFromWMATA();
         metroReady = true;
         metroStatusEl.className = 'ready';
-        const chkP = verifyCompleteness();
-        metroStatusEl.textContent = `Metro: ${r.stationCount} stations, ${r.edgeCount} ride segments, from WMATA via proxy ${i+1} — ${chkP.total - chkP.missing.length}/${chkP.total} official stations verified${chkP.missing.length ? ' (missing: ' + chkP.missing.join(', ') + ')' : ''}`;
-        debugLog(`SUCCESS via proxy ${i+1}.`);
+        const chk1 = verifyCompleteness();
+        metroStatusEl.textContent = `Metro: ${r.stationCount} stations, ${r.edgeCount} ride segments, straight from WMATA — ${chk1.total - chk1.missing.length}/${chk1.total} official stations verified${chk1.missing.length ? ' (missing: ' + chk1.missing.join(', ') + ')' : ''}`;
+        debugLog('SUCCESS via direct WMATA call.');
         return;
-      } catch (eProxy){ debugLog(`attempt ${i+2} failed: ${eProxy.message}`); }
+      } catch (e1){
+        debugLog(`WMATA call failed: ${e1.message}. Check that the key is correct and subscribed to the Default Tier product.`);
+        clearMetroLayers();
+        metroStatusEl.textContent = 'WMATA call failed, falling back to DC GIS + modeled line data…';
+      }
+    } else {
+      debugLog('No WMATA key entered. Using DC GIS station locations with modeled ride times. Paste a free key from developer.wmata.com for real inter-station times.');
     }
 
-    clearMetroLayers();
-    metroStatusEl.textContent = 'WMATA unreachable from here on every route, falling back to DC GIS + modeled line data…';
-    debugLog('--- final attempt: DC GIS fallback ---');
+    debugLog('--- DC GIS fallback ---');
     try {
       const r = await loadMetroFromDCGIS();
       metroReady = true;
@@ -665,6 +662,10 @@
     }
   }
   retryMetroBtn.addEventListener('click', loadMetro);
+  wmataKeyInput.addEventListener('change', () => {
+    try { localStorage.setItem(KEY_STORAGE, wmataKeyInput.value.trim()); } catch (e) { /* ignore */ }
+    loadMetro();
+  });
 
   // =========================================================================
   // PART 3 — Commute filter: real routed walk for the destination, real ride
